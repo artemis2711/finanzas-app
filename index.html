@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.20" />
-  <meta name="app-notes" content="Alpha 20: Autoregistro ahora permite clasificar transferencias y cargos como Gasto, Pago TC, Pago Credito, Traspaso o Ahorro." />
+  <meta name="app-build" content="2.6.0-alpha.21" />
+  <meta name="app-notes" content="Alpha 21: Selector en cascada limpio (Tipo de movimiento -> Categoría/Destino) sin emojis en Autoregistro." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -12030,14 +12030,10 @@
           '</div>';
         }
 
-        let catOptions = '';
-        if (it.isRefund || it.isTransferIn || it.categoria === 'INGRESO_SUELDO' || it.categoria === 'INGRESO_OTRO' || it.categoria === 'INGRESO_TRANSFERENCIA' || it.categoria === 'REEMBOLSO_DEVOLUCION' || it.categoria === 'REEMBOLSO_CASHBACK') {
-          catOptions = buildAutoregIncomeOptionsHtml(it.categoria);
-        } else if (typeof window.buildAutoregOutflowOptionsHtml === 'function') {
-          catOptions = window.buildAutoregOutflowOptionsHtml(it);
-        } else {
-          catOptions = buildAutoregSavingsOptionsHtml(it.categoria, it.persona);
-        }
+        const revKind = (typeof window.getAutoregItemKind === 'function') ? window.getAutoregItemKind(it) : 'Gasto';
+        const catOptions = (typeof window.buildAutoregOptionsByKind === 'function')
+          ? window.buildAutoregOptionsByKind(it, revKind)
+          : '';
 
         const rowBg = it.isDup ? 'bg-rose-50/50' : (it.isTransfer ? 'bg-amber-50/40' : (it.isRefund ? 'bg-teal-50/40' : (it.isSavings ? 'bg-sky-50/40' : 'bg-white')));
         let cuotaBadge = '<span class="text-slate-500 text-[11px] font-medium">Sin cuotas</span>';
@@ -12105,7 +12101,12 @@
               ? '<input type="number" min="0" step="1" data-rev-field="monto" data-rev-idx="' + it.idx + '" value="' + Math.round(Number(it.monto || 0)) + '" class="rev-input w-24 rounded-lg border border-amber-400 bg-amber-50/40 px-2 py-1 text-xs font-bold text-right text-slate-900" title="Valor de cada cuota (calculado automáticamente, editable)" />'
               : ((isPositiveDisplay ? '+' : '') + formatCLP(it.monto))) +
           '</td>' +
-          '<td class="p-2.5"><select data-rev-field="categoria" data-rev-idx="' + it.idx + '" class="rev-input rounded-lg border ' + (it.categoria === 'POR_CATEGORIZAR' ? 'border-rose-500 bg-rose-50 font-bold text-rose-900' : 'border-slate-300 bg-white') + ' px-2 py-1 text-xs w-44">' + catOptions + '</select></td>' +
+          '<td class="p-2.5"><div class="space-y-1">' +
+            '<select data-rev-kind-idx="' + it.idx + '" class="rounded-lg border border-slate-300 bg-slate-50 px-2 py-1 text-[11px] font-bold text-slate-700 w-44">' +
+              ['Gasto', 'Pago', 'Ahorro', 'Ingreso'].map(function(k) { return '<option value="' + k + '"' + (revKind === k ? ' selected' : '') + '>' + k + '</option>'; }).join('') +
+            '</select>' +
+            '<select data-rev-field="categoria" data-rev-idx="' + it.idx + '" class="rev-input rounded-lg border ' + (it.categoria === 'POR_CATEGORIZAR' ? 'border-rose-500 bg-rose-50 font-bold text-rose-900' : 'border-slate-300 bg-white') + ' px-2 py-1 text-xs w-44">' + catOptions + '</select>' +
+          '</div></td>' +
           '<td class="p-2.5">' +
             '<select data-rev-field="persona" data-rev-idx="' + it.idx + '" class="rev-input rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs">' +
               '<option value="Presupuesto"' + ((it.persona === 'Presupuesto' || it.persona === 'Familiar') ? ' selected' : '') + '>Presupuesto</option>' +
@@ -17114,14 +17115,11 @@
         '</div>';
       }
 
-      let catOptions = '';
-      if (it.isRefund || it.isTransferIn || it.categoria === 'INGRESO_SUELDO' || it.categoria === 'INGRESO_OTRO' || it.categoria === 'INGRESO_TRANSFERENCIA' || it.categoria === 'REEMBOLSO_DEVOLUCION' || it.categoria === 'REEMBOLSO_CASHBACK') {
-        catOptions = buildAutoregIncomeOptionsHtml(it.categoria);
-      } else if (typeof window.buildAutoregOutflowOptionsHtml === 'function') {
-        catOptions = window.buildAutoregOutflowOptionsHtml(it);
-      } else {
-        catOptions = buildAutoregSavingsOptionsHtml(it.categoria, it.persona);
-      }
+      const revKind = (typeof window.getAutoregItemKind === 'function') ? window.getAutoregItemKind(it) : 'Gasto';
+      const catOptions = (typeof window.buildAutoregOptionsByKind === 'function')
+        ? window.buildAutoregOptionsByKind(it, revKind)
+        : '';
+      const catFieldLabel = revKind === 'Pago' ? 'Destino del pago' : (revKind === 'Ahorro' ? 'Cuenta / Meta de ahorro' : (revKind === 'Ingreso' ? 'Fuente de ingreso' : 'Categoría'));
 
       const cuotaHtml = it.cuotas_totales > 1
         ? '<span class="px-2 py-0.5 rounded-full bg-amber-100 text-amber-900 font-bold text-[11px]">Cuota ' + it.cuota_actual + ' de ' + it.cuotas_totales + '</span>'
@@ -17192,16 +17190,27 @@
               '</div>' +
             '</div>' +
 
-            '<div>' +
-              '<label class="block text-[11px] font-bold text-slate-600 mb-1">Tipo / Categoría</label>' +
-              '<select data-card-rev-field="categoria" data-card-rev-idx="' + it.idx + '" class="w-full rounded-xl border ' + (it.categoria === 'POR_CATEGORIZAR' ? 'border-rose-500 bg-rose-50 font-bold text-rose-900' : 'border-slate-300 bg-white') + ' px-3 py-2 text-xs">' + catOptions + '</select>' +
+            '<div class="space-y-2">' +
+              '<div>' +
+                '<label class="block text-[11px] font-bold text-slate-600 mb-1">Tipo de movimiento</label>' +
+                '<div class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-slate-100 border border-slate-200">' +
+                  ['Gasto', 'Pago', 'Ahorro', 'Ingreso'].map(function(k) {
+                    const active = (revKind === k);
+                    return '<button type="button" data-card-rev-kind="' + k + '" data-card-rev-idx="' + it.idx + '" class="py-1.5 rounded-lg text-[11px] font-bold transition ' + (active ? 'bg-[#0A2558] text-white shadow-xs' : 'text-slate-600 hover:text-slate-900') + '">' + k + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+              '<div>' +
+                '<label class="block text-[11px] font-bold text-slate-600 mb-1">' + catFieldLabel + '</label>' +
+                '<select data-card-rev-field="categoria" data-card-rev-idx="' + it.idx + '" class="w-full rounded-xl border ' + (it.categoria === 'POR_CATEGORIZAR' ? 'border-rose-500 bg-rose-50 font-bold text-rose-900' : 'border-slate-300 bg-white') + ' px-3 py-2 text-xs font-medium text-slate-900">' + catOptions + '</select>' +
+              '</div>' +
             '</div>' +
           '</div>' +
 
           '<!-- Acciones rápidas 1 a 1 -->' +
           '<div class="grid grid-cols-2 gap-2 pt-2 border-t border-slate-100">' +
-            '<button type="button" data-card-action="skip" data-card-rev-idx="' + it.idx + '" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">✕ Omitir y siguiente</button>' +
-            '<button type="button" data-card-action="approve" data-card-rev-idx="' + it.idx + '" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition">✅ Aprobar y siguiente</button>' +
+            '<button type="button" data-card-action="skip" data-card-rev-idx="' + it.idx + '" class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition">Omitir</button>' +
+            '<button type="button" data-card-action="approve" data-card-rev-idx="' + it.idx + '" class="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-sm transition">Aprobar y siguiente</button>' +
           '</div>' +
         '</div>';
     }
@@ -22946,12 +22955,65 @@
       }
 
 
-      window.buildAutoregOutflowOptionsHtml = function(it) {
-        const curCat = String((it && it.categoria) || '');
-        const prefixOpts = (it && (it.isTransferOut || curCat === 'POR_CATEGORIZAR'))
-          ? ['<option value="POR_CATEGORIZAR"' + (curCat === 'POR_CATEGORIZAR' ? ' selected' : '') + '>-- Seleccionar Tipo / Categoría --</option>']
-          : [];
+      window.getAutoregItemKind = function(it) {
+        if (!it) return 'Gasto';
+        if (it.revTipo) return it.revTipo;
+        const c = String(it.categoria || '');
+        if (c.indexOf('PAGO_TC::') === 0 || c.indexOf('PAGO_LOAN::') === 0 || c.indexOf('PAGO_TRASPASO::') === 0) return 'Pago';
+        if (it.isSavings || c.indexOf('SAV_POCKET::') === 0 || c === 'AHORRO_CUENTA' || c === 'Ahorro') return 'Ahorro';
+        if (it.isRefund || it.isTransferIn || c === 'INGRESO_SUELDO' || c === 'INGRESO_OTRO' || c === 'INGRESO_TRANSFERENCIA' || c === 'REEMBOLSO_DEVOLUCION' || c === 'REEMBOLSO_CASHBACK') return 'Ingreso';
+        return 'Gasto';
+      };
 
+      window.buildAutoregOptionsByKind = function(it, kind) {
+        const curCat = String((it && it.categoria) || '');
+        if (kind === 'Ingreso') {
+          const incOpts = [
+            { v: 'INGRESO_SUELDO', l: 'Sueldo' },
+            { v: 'INGRESO_OTRO', l: 'Ingreso' },
+            { v: 'REEMBOLSO_DEVOLUCION', l: 'Reembolso' },
+            { v: 'REEMBOLSO_CASHBACK', l: 'Cashback' },
+            { v: 'INGRESO_TRANSFERENCIA', l: 'Devolución gasto personal' }
+          ];
+          return incOpts.map(function(o) {
+            return '<option value="' + o.v + '"' + (curCat === o.v ? ' selected' : '') + '>' + o.l + '</option>';
+          }).join('');
+        }
+        if (kind === 'Ahorro') {
+          const owner = (it && it.persona) ? it.persona : 'Presupuesto';
+          const pockets = (typeof getSavingsPocketsForOwner === 'function')
+            ? getSavingsPocketsForOwner(owner)
+            : ((typeof getUserSavingsCategories === 'function') ? getUserSavingsCategories() : ['Ahorro Mensual']);
+          const cleanPockets = (pockets && pockets.length) ? pockets : ['Ahorro Mensual'];
+          return cleanPockets.map(function(p, i) {
+            const val = 'SAV_POCKET::' + p;
+            const isSel = (curCat === val) || (curCat === p) || ((curCat === 'AHORRO_CUENTA' || curCat === 'Ahorro') && i === 0);
+            return '<option value="' + escapeHtml(val) + '"' + (isSel ? ' selected' : '') + '>' + escapeHtml(p) + '</option>';
+          }).join('');
+        }
+        if (kind === 'Pago') {
+          const opts = [];
+          (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Crédito'; }).forEach(function(c) {
+            const val = 'PAGO_TC::' + c.nombre_tarjeta;
+            opts.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>Tarjeta de crédito — ' + escapeHtml(c.nombre_tarjeta) + '</option>');
+          });
+          (state.loans || []).forEach(function(l) {
+            if (!l || !l.id) return;
+            const val = 'PAGO_LOAN::' + l.id;
+            opts.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>Crédito — ' + escapeHtml(l.nombre) + '</option>');
+          });
+          const debitAccs = (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Débito'; }).map(function(c) { return c.nombre_tarjeta; }).concat(['Efectivo']);
+          debitAccs.forEach(function(acc) {
+            const val = 'PAGO_TRASPASO::' + acc;
+            opts.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>Traspaso — ' + escapeHtml(acc) + '</option>');
+          });
+          if (!opts.length) return '<option value="POR_CATEGORIZAR">Sin destinos configurados</option>';
+          return opts.join('');
+        }
+        // Default: Gasto
+        const prefixOpts = (it && (it.isTransferOut || curCat === 'POR_CATEGORIZAR'))
+          ? ['<option value="POR_CATEGORIZAR"' + (curCat === 'POR_CATEGORIZAR' ? ' selected' : '') + '>Seleccionar categoría</option>']
+          : [];
         const _revAllowPers = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.personal === false);
         const gastoOpts = (state.categories || [])
           .filter(function(c) { return _revAllowPers || c.nombre_categoria === curCat || (c.nombre_categoria !== 'Gasto personal' && c.grupo_presupuesto !== 'Personal'); })
@@ -22959,40 +23021,57 @@
             const sel = (c.nombre_categoria === curCat) ? ' selected' : '';
             return '<option value="' + escapeHtml(c.nombre_categoria) + '"' + sel + '>' + escapeHtml(c.nombre_categoria) + '</option>';
           }).join('');
-
-        // Pagos: Tarjetas de Crédito, Créditos/Préstamos y Traspaso entre cuentas
-        const pagoItems = [];
-        (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Crédito'; }).forEach(function(c) {
-          const val = 'PAGO_TC::' + c.nombre_tarjeta;
-          pagoItems.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>💳 Pago TC: ' + escapeHtml(c.nombre_tarjeta) + '</option>');
-        });
-        (state.loans || []).forEach(function(l) {
-          if (!l || !l.id) return;
-          const val = 'PAGO_LOAN::' + l.id;
-          pagoItems.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>🏛️ Pago Crédito: ' + escapeHtml(l.nombre) + '</option>');
-        });
-        const debitAccs = (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Débito'; }).map(function(c) { return c.nombre_tarjeta; }).concat(['Efectivo']);
-        debitAccs.forEach(function(acc) {
-          const val = 'PAGO_TRASPASO::' + acc;
-          pagoItems.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>🔁 Traspaso a: ' + escapeHtml(acc) + '</option>');
-        });
-
-        // Ahorro (bolsillos del propietario)
-        const owner = (it && it.persona) ? it.persona : 'Presupuesto';
-        const pockets = (typeof getSavingsPocketsForOwner === 'function')
-          ? getSavingsPocketsForOwner(owner)
-          : ((typeof getUserSavingsCategories === 'function') ? getUserSavingsCategories() : ['Ahorro Mensual']);
-        const savItems = (pockets || []).map(function(p) {
-          const val = 'SAV_POCKET::' + p;
-          const isSel = (curCat === val) || (curCat === 'AHORRO_CUENTA' && p === pockets[0]);
-          return '<option value="' + escapeHtml(val) + '"' + (isSel ? ' selected' : '') + '>🏦 Ahorro: ' + escapeHtml(p) + '</option>';
-        }).join('');
-
-        return prefixOpts.join('') +
-          '<optgroup label="💸 Gasto (Categorías)">' + gastoOpts + '</optgroup>' +
-          (pagoItems.length ? ('<optgroup label="💳 Pago / Traspaso">' + pagoItems.join('') + '</optgroup>') : '') +
-          (savItems ? ('<optgroup label="🏦 Ahorro (Bolsillos)">' + savItems + '</optgroup>') : '');
+        return prefixOpts.join('') + gastoOpts;
       };
+
+      window.setAutoregItemKind = function(idx, newKind) {
+        const it = (state.reviewItems || []).find(function(r) { return r && r.idx === idx; });
+        if (!it) return;
+        it.revTipo = newKind;
+        it.isSavings = (newKind === 'Ahorro');
+        it.isRefund = (newKind === 'Ingreso');
+        it.isTransferIn = (newKind === 'Ingreso' && it.isTransfer);
+        if (newKind === 'Gasto') {
+          const validGasto = (state.categories || []).some(function(c) { return c.nombre_categoria === it.categoria; });
+          if (!validGasto) it.categoria = 'POR_CATEGORIZAR';
+        } else if (newKind === 'Ingreso') {
+          const validInc = ['INGRESO_SUELDO', 'INGRESO_OTRO', 'REEMBOLSO_DEVOLUCION', 'REEMBOLSO_CASHBACK', 'INGRESO_TRANSFERENCIA'];
+          if (validInc.indexOf(it.categoria) === -1) it.categoria = 'INGRESO_OTRO';
+        } else if (newKind === 'Ahorro') {
+          const owner = it.persona || 'Presupuesto';
+          const pockets = (typeof getSavingsPocketsForOwner === 'function')
+            ? getSavingsPocketsForOwner(owner)
+            : ((typeof getUserSavingsCategories === 'function') ? getUserSavingsCategories() : ['Ahorro Mensual']);
+          const firstP = (pockets && pockets.length) ? pockets[0] : 'Ahorro Mensual';
+          if (String(it.categoria || '').indexOf('SAV_POCKET::') !== 0) it.categoria = 'SAV_POCKET::' + firstP;
+        } else if (newKind === 'Pago') {
+          const ccs = (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Crédito'; });
+          const loans = Array.isArray(state.loans) ? state.loans : [];
+          if (String(it.categoria || '').indexOf('PAGO_') !== 0) {
+            if (ccs.length) it.categoria = 'PAGO_TC::' + ccs[0].nombre_tarjeta;
+            else if (loans.length) it.categoria = 'PAGO_LOAN::' + loans[0].id;
+            else it.categoria = 'PAGO_TRASPASO::Efectivo';
+          }
+        }
+        if (typeof renderReviewTable === 'function') renderReviewTable();
+      };
+
+      // Delegated listeners for cascading Tipo selector in Autoregistro (Card 1-by-1 buttons + Table select)
+      document.addEventListener('click', function(e) {
+        const kBtn = e.target.closest('[data-card-rev-kind]');
+        if (kBtn) {
+          const idx = parseInt(kBtn.getAttribute('data-card-rev-idx'), 10);
+          const kind = kBtn.getAttribute('data-card-rev-kind');
+          if (!isNaN(idx) && kind) window.setAutoregItemKind(idx, kind);
+        }
+      });
+      document.addEventListener('change', function(e) {
+        const kSel = e.target.closest('[data-rev-kind-idx]');
+        if (kSel) {
+          const idx = parseInt(kSel.getAttribute('data-rev-kind-idx'), 10);
+          if (!isNaN(idx)) window.setAutoregItemKind(idx, kSel.value);
+        }
+      });
 
     })();
   </script>
