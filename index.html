@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.14" />
-  <meta name="app-notes" content="Alpha 14: Ultimos 3 movimientos compactos dentro de cada tarjeta de credito en el panel de Inicio escritorio." />
+  <meta name="app-build" content="2.6.0-alpha.16" />
+  <meta name="app-notes" content="Alpha 16: Formulario limpio en tipo Pago (oculta Comercio, Detalle y Crédito como origen)." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -1645,15 +1645,18 @@
             <!-- Selector Tipo de Movimiento -->
             <div>
               <label class="block text-xs font-semibold text-slate-600 uppercase mb-1.5">Tipo de Movimiento</label>
-              <div class="grid grid-cols-3 gap-2">
+              <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
                 <button type="button" data-tipo="Gasto" class="tipo-mov-btn pill-active py-2.5 px-3 rounded-xl border text-sm font-semibold transition">
                   💸 Gasto
                 </button>
                 <button type="button" data-tipo="Ingreso" class="tipo-mov-btn pill-inactive py-2.5 px-3 rounded-xl border text-sm font-semibold transition">
-                  📥 Ingreso / Devolución
+                  📥 Ingreso
                 </button>
                 <button type="button" data-tipo="Ahorro" class="tipo-mov-btn pill-inactive py-2.5 px-3 rounded-xl border text-sm font-semibold transition">
                   🏦 Ahorro
+                </button>
+                <button type="button" data-tipo="Pago" class="tipo-mov-btn pill-inactive py-2.5 px-3 rounded-xl border text-sm font-semibold transition">
+                  💳 Pago
                 </button>
               </div>
               <input type="hidden" id="fTipoMov" value="Gasto" />
@@ -1707,6 +1710,27 @@
                 </select>
               </div>
               
+            </div>
+
+            <!-- Bloque exclusivo para PAGO (Tarjeta de Crédito, Crédito/Préstamo o Traspaso entre cuentas) -->
+            <div id="blockPagoFields" class="hidden space-y-3 p-3.5 rounded-xl bg-indigo-50/90 border border-indigo-200">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="fPagoSubtipo" class="block text-xs font-semibold text-indigo-950 uppercase mb-1">¿Qué estás pagando?</label>
+                  <select id="fPagoSubtipo" class="w-full rounded-xl border border-indigo-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600">
+                    <option value="TARJETA_CREDITO">💳 Tarjeta de Crédito</option>
+                    <option value="CREDITO_PRESTAMO">🏛️ Crédito / Préstamo</option>
+                    <option value="TRASPASO_CUENTA">🔁 Traspaso entre cuentas</option>
+                  </select>
+                </div>
+                <div>
+                  <label id="fPagoDestinoLbl" for="fPagoDestino" class="block text-xs font-semibold text-indigo-950 uppercase mb-1">Tarjeta de Crédito</label>
+                  <select id="fPagoDestino" class="w-full rounded-xl border border-indigo-300 px-3.5 py-2.5 text-sm font-semibold text-slate-900 bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600"></select>
+                </div>
+              </div>
+              <div id="fPagoImpactHint" class="text-[11px] font-medium text-indigo-950/90 bg-white/85 rounded-lg px-3 py-2 border border-indigo-200/80">
+                Descuenta de tu cuenta de débito en Saldos Reales sin sumar doble a tu presupuesto.
+              </div>
             </div>
 
             <!-- Bloque de Medio de Pago, Tarjeta / Cuenta y Categoría -->
@@ -2771,6 +2795,7 @@
               <option value="DEVOLUCION">🔄 Devolución personales</option>
               <option value="INGRESO_OTROS">💵 Reembolso / Cashback</option>
               <option value="AHORRO">🏦 Ahorro</option>
+              <option value="PAGO">💳 Pago / Traspaso</option>
             </select>
             <select id="histSortOrder" class="w-full rounded-xl border border-slate-300 px-2.5 py-1.5 text-xs bg-white font-medium">
               <option value="INGRESO_DESC" selected>🆕 Más reciente</option>
@@ -10019,6 +10044,7 @@
           if (typeF === 'DEVOLUCION' && !isPersonalDev) return false;
           if (typeF === 'INGRESO_OTROS' && !(tMov === 'Ingreso' && !isPersonalDev)) return false;
           if (typeF === 'AHORRO' && tMov !== 'Ahorro') return false;
+          if (typeF === 'PAGO' && tMov !== 'Pago' && m.pago_subtipo !== 'CREDITO_PRESTAMO') return false;
         }
         if (cuotasF) {
           const totC = Number(m.cuotas_totales || 1);
@@ -14046,10 +14072,17 @@
           const catCuotasRow = document.getElementById('blockGastoCatCuotasRow');
           const fMedioEl = document.getElementById('fMedioPago');
           const fTipoIngEl = document.getElementById('fTipoIngreso');
+          const blockPagoEl = document.getElementById('blockPagoFields');
+          const comercioWrapEl = document.getElementById('fComercioWrap');
+          const fDetEl = document.getElementById('fDetalle');
+          const fPersonaWrapEl = document.getElementById('fPersona') ? document.getElementById('fPersona').closest('div') : null;
           if (t === 'Ingreso') {
             document.getElementById('blockGastoFields').classList.remove('hidden');
             if (catCuotasRow) catCuotasRow.classList.add('hidden');
             document.getElementById('blockIngresoFields').classList.remove('hidden');
+            if (blockPagoEl) blockPagoEl.classList.add('hidden');
+            if (comercioWrapEl) comercioWrapEl.classList.remove('hidden');
+            if (fDetEl) fDetEl.required = true;
             if (fMedioEl && fTipoIngEl) {
               if (fTipoIngEl.value === 'Reembolso' || fTipoIngEl.value === 'Cashback') {
                 fMedioEl.value = 'Crédito';
@@ -14057,10 +14090,22 @@
                 fMedioEl.value = 'Transferencia';
               }
             }
+          } else if (t === 'Pago') {
+            document.getElementById('blockGastoFields').classList.remove('hidden');
+            if (catCuotasRow) catCuotasRow.classList.add('hidden');
+            document.getElementById('blockIngresoFields').classList.add('hidden');
+            if (blockPagoEl) blockPagoEl.classList.remove('hidden');
+            if (comercioWrapEl) comercioWrapEl.classList.add('hidden');
+            if (fDetEl) fDetEl.required = false;
+            if (fMedioEl && fMedioEl.value === 'Crédito') fMedioEl.value = 'Transferencia';
+            if (typeof window.populatePagoDestinoDropdown === 'function') window.populatePagoDestinoDropdown();
           } else {
             document.getElementById('blockGastoFields').classList.remove('hidden');
             if (catCuotasRow) catCuotasRow.classList.remove('hidden');
             document.getElementById('blockIngresoFields').classList.add('hidden');
+            if (blockPagoEl) blockPagoEl.classList.add('hidden');
+            if (comercioWrapEl) comercioWrapEl.classList.remove('hidden');
+            if (fDetEl) fDetEl.required = true;
           }
           renderDropdowns();
           syncPersonaOptionsForCategory();
@@ -14161,6 +14206,10 @@
         e.preventDefault();
         const tipoMov = document.getElementById('fTipoMov').value;
         const fecha = document.getElementById('fFechaCompra').value;
+        if (tipoMov === 'Pago' && typeof window.handlePagoManualSubmit === 'function') {
+          window.handlePagoManualSubmit(fecha);
+          return;
+        }
         const _rawMontoIn = Math.round(Number(document.getElementById('fMonto').value || 0)); const _isSavRetPre = (tipoMov === 'Ahorro' && document.getElementById('fAhorroOperacion') && document.getElementById('fAhorroOperacion').value === 'RETIRO'); const montoInput = _isSavRetPre ? -Math.abs(_rawMontoIn) : _rawMontoIn;
         const _comercioWrapHidden = document.getElementById('fComercioWrap') && document.getElementById('fComercioWrap').classList.contains('hidden'); const _comercioIn = _comercioWrapHidden ? '' : document.getElementById('fDetalle').value.trim(); const _notaIn = document.getElementById('fDetalleNota') ? document.getElementById('fDetalleNota').value.trim() : ''; const _fallbackDet = (tipoMov === 'Ahorro') ? (document.getElementById('fCategoria').value || 'Ahorro') : (document.getElementById('fTipoIngreso') ? document.getElementById('fTipoIngreso').value : 'Ingreso'); const detalle = _comercioWrapHidden ? (_notaIn || _fallbackDet) : (_notaIn ? (_comercioIn + ' — ' + _notaIn) : _comercioIn);
         const medioPago = document.getElementById('fMedioPago').value || (tipoMov === 'Ingreso' ? 'Transferencia' : 'Débito');
@@ -19081,9 +19130,10 @@
         recentHost.innerHTML = recent6.map(function(m) {
           const isInc = (m.tipo_movimiento === 'Ingreso' || m.tipo_movimiento === 'Devolución');
           const isSav = (m.tipo_movimiento === 'Ahorro');
-          const sign = isInc ? '+' : (isSav ? '' : '-');
-          const amtCls = isInc ? 'text-emerald-700' : (isSav ? 'text-blue-700' : 'text-slate-900');
-          const badge = isSav ? '🏦' : (isInc ? '↙' : '↗');
+          const isPago = (m.tipo_movimiento === 'Pago');
+          const sign = isInc ? '+' : ((isSav || isPago) ? '' : '-');
+          const amtCls = isInc ? 'text-emerald-700' : (isPago ? 'text-indigo-700' : (isSav ? 'text-blue-700' : 'text-slate-900'));
+          const badge = isPago ? '💳' : (isSav ? '🏦' : (isInc ? '↙' : '↗'));
           const badgeCls = isSav ? 'bg-blue-100 text-blue-700' : (isInc ? 'bg-emerald-100 text-emerald-700' : 'bg-slate-100 text-slate-600');
           const fStr = String(m.fecha_compra || '').slice(0, 10);
           return '<div class="py-1.5 flex items-center justify-between gap-2.5 text-xs">' +
@@ -20710,12 +20760,19 @@
       const medioEl = document.getElementById('fMedioPago');
 
       const isAhorro = (tipo === 'Ahorro');
+      const isPago = (tipo === 'Pago');
       const isDirectIncome = (tipo === 'Ingreso' && (tipoIng === 'Sueldo' || tipoIng === 'Ingreso'));
-      const hideComercio = isAhorro || isDirectIncome;
+      const hideComercio = isAhorro || isDirectIncome || isPago;
 
       if (comWrap) comWrap.classList.toggle('hidden', hideComercio);
       if (fDetEl) fDetEl.required = !hideComercio;
-      if (detWrap) detWrap.classList.toggle('sm:col-span-2', hideComercio);
+      if (detWrap) {
+        detWrap.classList.toggle('hidden', isPago);
+        detWrap.classList.toggle('sm:col-span-2', hideComercio && !isPago);
+      }
+      if (comWrap && comWrap.parentElement) {
+        comWrap.parentElement.classList.toggle('hidden', isPago);
+      }
       if (detLbl) {
         detLbl.innerHTML = hideComercio
           ? 'Detalle <span class="font-normal text-slate-400 normal-case">(opcional)</span>'
@@ -20731,11 +20788,11 @@
       const tarjLbl = document.getElementById('fTarjetaLbl');
       const catLbl = document.getElementById('fCategoriaLbl');
 
-      if (cuoWrap) cuoWrap.classList.toggle('hidden', isAhorro);
-      if (isAhorro && cuoEl) cuoEl.value = 'Sin cuotas';
+      if (cuoWrap) cuoWrap.classList.toggle('hidden', isAhorro || isPago);
+      if ((isAhorro || isPago) && cuoEl) cuoEl.value = 'Sin cuotas';
 
       if (mpWrap) mpWrap.classList.toggle('hidden', isAhorro);
-      if (tarjLbl) tarjLbl.textContent = isAhorro ? 'Cuenta / Dónde está' : 'Tarjeta / Cuenta';
+      if (tarjLbl) tarjLbl.textContent = isAhorro ? 'Cuenta / Dónde está' : (isPago ? 'Cuenta de origen (desde dónde pagas)' : 'Tarjeta / Cuenta');
       if (catLbl) catLbl.textContent = isAhorro ? 'Bolsillo de Ahorro' : 'Categoría';
 
       if (medioEl) {
@@ -20743,11 +20800,15 @@
           medioEl.value = 'Transferencia';
         } else {
           Array.from(medioEl.options || []).forEach(function(opt) {
-            const isAllowed = !isDirectIncome || (opt.value === 'Transferencia' || opt.value === 'Efectivo');
+            const isAllowed = isPago
+              ? (opt.value === 'Transferencia' || opt.value === 'Débito' || opt.value === 'Efectivo')
+              : (!isDirectIncome || (opt.value === 'Transferencia' || opt.value === 'Efectivo'));
             opt.hidden = !isAllowed;
             opt.disabled = !isAllowed;
           });
-          if (isDirectIncome && medioEl.value !== 'Transferencia' && medioEl.value !== 'Efectivo') {
+          if (isPago && medioEl.value === 'Crédito') {
+            medioEl.value = 'Transferencia';
+          } else if (isDirectIncome && medioEl.value !== 'Transferencia' && medioEl.value !== 'Efectivo') {
             medioEl.value = 'Transferencia';
           }
         }
@@ -20755,7 +20816,7 @@
       const ahOpWrap = document.getElementById('fAhorroOperacionWrap');
       if (ahOpWrap) ahOpWrap.classList.toggle('hidden', !isAhorro);
       const calcPrev = document.getElementById('liveCalcPreview');
-      if (calcPrev) calcPrev.classList.toggle('hidden', isAhorro);
+      if (calcPrev) calcPrev.classList.toggle('hidden', isAhorro || isPago);
 
       if (tarjWrap) {
         tarjWrap.classList.toggle('hidden', isDirectIncome);
@@ -22211,11 +22272,20 @@
             const mTs = getMovRecordTs(m);
             if (mTs <= baseTs) return;
           }
+          const amt = Math.abs(Number(m.monto || 0));
+          if (m.tipo_movimiento === 'Pago') {
+            const isSource = (accName === 'Efectivo')
+              ? (m.medio_pago === 'Efectivo')
+              : (m.tarjeta === accName && m.medio_pago !== 'Crédito');
+            const isDest = (m.pago_subtipo === 'TRASPASO_CUENTA' && String(m.pago_destino || '') === accName);
+            if (isSource && !isDest) bal -= amt;
+            else if (isDest && !isSource) bal += amt;
+            return;
+          }
           const isMatch = (accName === 'Efectivo')
             ? (m.medio_pago === 'Efectivo')
             : (m.tarjeta === accName && m.medio_pago !== 'Crédito');
           if (!isMatch) return;
-          const amt = Math.abs(Number(m.monto || 0));
           if (m.tipo_movimiento === 'Ingreso') bal += amt;
           else if (m.tipo_movimiento === 'Gasto') bal -= amt;
           else if (m.tipo_movimiento === 'Ahorro') {
@@ -22548,6 +22618,176 @@
         renderRecurringBillsView();
         renderAccountLiquidityViews();
       }, 220);
+
+      // === 4. TIPO DE MOVIMIENTO UNIFICADO: PAGO (TARJETA DE CREDITO, CREDITO/PRESTAMO, TRASPASO) ===
+      window.populatePagoDestinoDropdown = function() {
+        const subEl = document.getElementById('fPagoSubtipo');
+        const destEl = document.getElementById('fPagoDestino');
+        const lblEl = document.getElementById('fPagoDestinoLbl');
+        const hintEl = document.getElementById('fPagoImpactHint');
+        const montoEl = document.getElementById('fMonto');
+        if (!subEl || !destEl) return;
+        const sub = subEl.value || 'TARJETA_CREDITO';
+
+        if (sub === 'TARJETA_CREDITO') {
+          if (lblEl) lblEl.textContent = 'Tarjeta de Crédito a pagar';
+          if (hintEl) hintEl.textContent = 'Descuenta de tu cuenta de débito/efectivo en Saldos Reales sin sumar doble a tu presupuesto.';
+          const ccs = (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Crédito'; });
+          if (!ccs.length) {
+            destEl.innerHTML = '<option value="">Sin tarjetas de crédito registradas</option>';
+          } else {
+            destEl.innerHTML = ccs.map(function(c) {
+              return '<option value="' + escapeHtml(c.nombre_tarjeta) + '">' + escapeHtml(c.nombre_tarjeta) + ' (Cierre día ' + Number(c.dia_cierre || 20) + ')</option>';
+            }).join('');
+          }
+        } else if (sub === 'CREDITO_PRESTAMO') {
+          if (lblEl) lblEl.textContent = 'Crédito o Préstamo registrado';
+          if (hintEl) hintEl.textContent = 'Se registra como cuota pagada en Créditos, descuenta tu saldo real y entra como Gasto Fijo del mes.';
+          const loans = Array.isArray(state.loans) ? state.loans : [];
+          if (!loans.length) {
+            destEl.innerHTML = '<option value="">Sin créditos registrados (agrégalos en Créditos)</option>';
+          } else {
+            destEl.innerHTML = loans.map(function(l) {
+              const estAmt = (typeof getLoanEstimatedClp === 'function') ? getLoanEstimatedClp(l) : Math.round(Number(l.valor_cuota || 0));
+              return '<option value="' + escapeHtml(l.id) + '" data-loan-amt="' + estAmt + '">' + escapeHtml(l.nombre) + ' (' + formatCLP(estAmt) + ')</option>';
+            }).join('');
+            const selOpt = destEl.options[destEl.selectedIndex];
+            const est = selOpt ? Number(selOpt.getAttribute('data-loan-amt') || 0) : 0;
+            if (montoEl && est > 0 && !montoEl.value) montoEl.value = String(est);
+          }
+        } else {
+          if (lblEl) lblEl.textContent = 'Cuenta destino (Débito o Efectivo)';
+          if (hintEl) hintEl.textContent = 'Resta de la cuenta origen y suma en la cuenta destino en Saldos Reales. Sin impacto en presupuesto.';
+          const dbs = (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Débito'; }).map(function(c) { return c.nombre_tarjeta; });
+          const allAcc = dbs.concat(['Efectivo']);
+          destEl.innerHTML = allAcc.map(function(a) {
+            return '<option value="' + escapeHtml(a) + '">' + escapeHtml(a) + '</option>';
+          }).join('');
+        }
+      };
+
+      window.handlePagoManualSubmit = function(fecha) {
+        const sub = document.getElementById('fPagoSubtipo') ? document.getElementById('fPagoSubtipo').value : 'TARJETA_CREDITO';
+        const destVal = document.getElementById('fPagoDestino') ? document.getElementById('fPagoDestino').value : '';
+        const monto = Math.round(Number(document.getElementById('fMonto').value || 0));
+        const nota = document.getElementById('fDetalleNota') ? document.getElementById('fDetalleNota').value.trim() : '';
+        let medioPago = document.getElementById('fMedioPago') ? document.getElementById('fMedioPago').value : 'Transferencia';
+        if (medioPago === 'Crédito') medioPago = 'Transferencia';
+        const cuentaOrigen = (medioPago === 'Efectivo') ? 'No aplica' : (document.getElementById('fTarjeta') ? (document.getElementById('fTarjeta').value || 'No aplica') : 'No aplica');
+
+        if (!fecha) { showToast('Selecciona una fecha válida.', '⚠️'); return; }
+        if (monto <= 0) { showToast('Ingresa un monto mayor a $0.', '⚠️'); return; }
+        if (!destVal) { showToast('Selecciona el destino del pago.', '⚠️'); return; }
+
+        const mesImp = fecha.slice(0, 7) + '-01';
+        const curYM = fecha.slice(0, 7);
+        const nowReg = new Date().toISOString().slice(0, 19).replace('T', ' ');
+        const nowMs = Date.now();
+
+        if (sub === 'CREDITO_PRESTAMO') {
+          const loan = (state.loans || []).find(function(l) { return l && l.id === destVal; });
+          if (!loan) { showToast('Crédito no encontrado.', '⚠️'); return; }
+          const movId = generateNextMovId();
+          const cat = loan.categoria || 'Gasto fijo';
+          const det = 'Pago ' + loan.nombre + (nota ? (' — ' + nota) : '');
+          state.movimientos.unshift({
+            id_movimiento: movId,
+            id_serie: 'SIN-SERIE',
+            fecha_registro: nowReg,
+            fecha_compra: fecha,
+            mes_imputacion: mesImp,
+            tipo_movimiento: 'Gasto',
+            tipo_ingreso: 'No aplica',
+            categoria: cat,
+            grupo_presupuesto: resolveBudgetGroupClient('Gasto', cat),
+            detalle: det,
+            medio_pago: medioPago,
+            tarjeta: cuentaOrigen,
+            ciclo_facturacion: 'Sin tarjeta de crédito',
+            persona: 'Presupuesto',
+            es_personal: false,
+            cuota_actual: 1,
+            cuotas_totales: 1,
+            texto_cuotas: 'Sin cuotas',
+            pago_subtipo: 'CREDITO_PRESTAMO',
+            pago_destino: loan.nombre,
+            monto: monto,
+            updated_at_ms: nowMs
+          });
+          if (!loan.pagos) loan.pagos = {};
+          loan.pagos[curYM] = { fecha: fecha, monto: monto, id_movimiento: movId };
+          loan.cuotas_pagadas = Math.min(Number(loan.cuotas_totales || 9999), Number(loan.cuotas_pagadas || 0) + 1);
+          saveAllStateInstant(true);
+          renderAccountLiquidityViews();
+          if (typeof renderLoansViews === 'function') renderLoansViews();
+          if (typeof renderAllViews === 'function') renderAllViews(true);
+          showToast('Cuota de "' + loan.nombre + '" registrada (' + formatCLP(monto) + ').', '✓');
+        } else {
+          const isTraspaso = (sub === 'TRASPASO_CUENTA');
+          if (isTraspaso && ((medioPago === 'Efectivo' && destVal === 'Efectivo') || (medioPago !== 'Efectivo' && cuentaOrigen === destVal))) {
+            showToast('La cuenta origen y destino no pueden ser la misma.', '⚠️');
+            return;
+          }
+          const movId = generateNextMovId();
+          const baseDet = isTraspaso ? ('Traspaso a ' + destVal) : ('Pago TC ' + destVal);
+          const det = baseDet + (nota ? (' — ' + nota) : '');
+          state.movimientos.unshift({
+            id_movimiento: movId,
+            id_serie: 'SIN-SERIE',
+            fecha_registro: nowReg,
+            fecha_compra: fecha,
+            mes_imputacion: mesImp,
+            tipo_movimiento: 'Pago',
+            tipo_ingreso: 'No aplica',
+            categoria: isTraspaso ? 'Traspaso' : 'Pago TC',
+            grupo_presupuesto: 'Pago interno',
+            detalle: det,
+            medio_pago: medioPago,
+            tarjeta: cuentaOrigen,
+            ciclo_facturacion: 'Sin tarjeta de crédito',
+            persona: 'Presupuesto',
+            es_personal: false,
+            cuota_actual: 1,
+            cuotas_totales: 1,
+            texto_cuotas: 'Sin cuotas',
+            pago_subtipo: sub,
+            pago_destino: destVal,
+            monto: monto,
+            updated_at_ms: nowMs
+          });
+          saveAllStateInstant(true);
+          renderAccountLiquidityViews();
+          if (typeof renderAllViews === 'function') renderAllViews(true);
+          showToast((isTraspaso ? 'Traspaso' : 'Pago de TC ' + destVal) + ' registrado (' + formatCLP(monto) + '). Sin doble conteo en presupuesto.', '✓');
+        }
+
+        const mEl = document.getElementById('fMonto');
+        if (mEl) mEl.value = '';
+        const nEl = document.getElementById('fDetalleNota');
+        if (nEl) nEl.value = '';
+      };
+
+      const _fPagoSubEl = document.getElementById('fPagoSubtipo');
+      if (_fPagoSubEl) {
+        _fPagoSubEl.addEventListener('change', function() {
+          const mEl = document.getElementById('fMonto');
+          if (mEl) mEl.value = '';
+          window.populatePagoDestinoDropdown();
+        });
+      }
+      const _fPagoDestEl = document.getElementById('fPagoDestino');
+      if (_fPagoDestEl) {
+        _fPagoDestEl.addEventListener('change', function() {
+          const subEl = document.getElementById('fPagoSubtipo');
+          if (subEl && subEl.value === 'CREDITO_PRESTAMO') {
+            const opt = _fPagoDestEl.options[_fPagoDestEl.selectedIndex];
+            const est = opt ? Number(opt.getAttribute('data-loan-amt') || 0) : 0;
+            const mEl = document.getElementById('fMonto');
+            if (mEl && est > 0) mEl.value = String(est);
+          }
+        });
+      }
+
     })();
   </script>
 </body>
