@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.13" />
-  <meta name="app-notes" content="Alpha 13: Tipografia y secciones simetricas en escritorio, Historial y Configuracion al final del menu, TC & Cuentas y Saldos Reales con fecha/hora exacta." />
+  <meta name="app-build" content="2.6.0-alpha.14" />
+  <meta name="app-notes" content="Alpha 14: Ultimos 3 movimientos compactos dentro de cada tarjeta de credito en el panel de Inicio escritorio." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -19022,13 +19022,43 @@
               }
             });
           }
-          return '<button type="button" data-home-go="tab-tarjetas" class="text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/50 border border-slate-200/80 transition space-y-1">' +
-            '<div class="flex items-center justify-between gap-2">' +
-              '<span class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(cName) + '</span>' +
-              '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 shrink-0">Cierre día ' + cDay + '</span>' +
+          const cardMovs = (state.movimientos || [])
+            .filter(function(m) {
+              if (!m || m.tarjeta !== cName || m.tipo_movimiento !== 'Gasto') return false;
+              if (activeCycleLbl && activeCycleLbl !== 'Ciclo activo' && m.ciclo_facturacion) {
+                return m.ciclo_facturacion === activeCycleLbl;
+              }
+              return String(m.mes_imputacion || '').slice(0, 7) === monthKey.slice(0, 7);
+            })
+            .sort(function(a, b2) {
+              const fa = String(a.fecha_compra || '');
+              const fb = String(b2.fecha_compra || '');
+              if (fa !== fb) return fb.localeCompare(fa);
+              return Number(b2.updated_at_ms || 0) - Number(a.updated_at_ms || 0);
+            })
+            .slice(0, 3);
+          const cardMovsHtml = cardMovs.length
+            ? '<div class="mt-2 pt-2 border-t border-slate-200/80 space-y-1">' +
+                cardMovs.map(function(m) {
+                  const lbl = String(m.detalle || m.categoria || 'Gasto');
+                  const dShort = String(m.fecha_compra || '').slice(5, 10);
+                  return '<div class="flex items-center justify-between gap-2 text-[11px] leading-tight">' +
+                    '<span class="text-slate-600 truncate"><span class="text-slate-400 mr-1">' + escapeHtml(dShort) + '</span>' + escapeHtml(lbl) + '</span>' +
+                    '<span class="font-bold text-slate-800 shrink-0">' + fmtVal(Math.abs(Number(m.monto || 0))) + '</span>' +
+                  '</div>';
+                }).join('') +
+              '</div>'
+            : '<div class="mt-2 pt-2 border-t border-slate-200/70 text-[11px] text-slate-400">Sin movimientos en este ciclo</div>';
+          return '<button type="button" data-home-go="tab-tarjetas" class="text-left p-3.5 rounded-2xl bg-slate-50 hover:bg-blue-50/50 border border-slate-200/80 transition flex flex-col justify-between">' +
+            '<div class="space-y-0.5">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<span class="text-xs font-extrabold text-slate-900 truncate">' + escapeHtml(cName) + '</span>' +
+                '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-slate-200/80 text-slate-700 shrink-0">Cierre día ' + cDay + '</span>' +
+              '</div>' +
+              '<div class="text-lg font-extrabold text-[#0A2558]">' + fmtVal(cycleTotal) + '</div>' +
+              '<div class="text-[10px] text-slate-500 truncate">' + escapeHtml(activeCycleLbl) + ' • ' + cycleCount + ' movs</div>' +
             '</div>' +
-            '<div class="text-lg font-extrabold text-[#0A2558]">' + fmtVal(cycleTotal) + '</div>' +
-            '<div class="text-[10px] text-slate-500 truncate">' + escapeHtml(activeCycleLbl) + ' • ' + cycleCount + ' movs</div>' +
+            cardMovsHtml +
           '</button>';
         }).join('');
       }
