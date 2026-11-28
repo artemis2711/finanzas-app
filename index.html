@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.32" />
-  <meta name="app-notes" content="Alpha 32: Ciclos de facturacion y dia de cierre en Inicio sincronizados exactamente con TC & Cuentas." />
+  <meta name="app-build" content="2.6.0-alpha.38" />
+  <meta name="app-notes" content="Alpha 38: Aislamiento de Ahorros en Flujo de Caja y Saldo Neto cuando el modulo Ahorros esta desactivado." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -1603,11 +1603,20 @@
               <div id="homeIngresosDetail" class="text-[10px] font-semibold text-emerald-700/90 truncate">Extra · Reemb · Cashback</div>
             </button>
 
-            <button type="button" id="homeKpiPersBtn" data-home-go="tab-deudas" class="text-left p-2.5 rounded-2xl bg-amber-50/80 hover:bg-amber-100/70 border border-amber-200/80 transition active:scale-95">
-              <div class="text-[10px] font-bold uppercase text-amber-800 truncate">Personales</div>
- <div id="homePersonalesTotal" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
- <div id="homePersonalesDetail" class="text-[10px] font-semibold text-amber-800/90 truncate">Mes activo</div>
- </button>
+            <div role="button" tabindex="0" id="homeKpiPersBtn" data-top-kpi-toggle="PERS" class="cursor-pointer select-none text-left p-2.5 rounded-2xl bg-amber-50/80 hover:bg-amber-100/70 border border-amber-200/80 transition">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase text-amber-800 truncate">Personales</span>
+                <span class="inline-flex items-center gap-1 shrink-0">
+                  <span id="homePersModeSwitch" class="hidden inline-flex items-center rounded-md bg-amber-200/70 p-0.5 border border-amber-300/80 text-[9px] font-bold">
+                    <button type="button" id="homePersModeOptAdeudado" data-set-home-pers-mode="ADEUDADO" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-amber-900 text-white">Adeudado</button>
+                    <button type="button" id="homePersModeOptGastado" data-set-home-pers-mode="GASTADO" class="px-1.5 py-0.5 rounded transition cursor-pointer text-amber-900 hover:bg-amber-200">Gastado</button>
+                  </span>
+                  <span id="homePersChevron" class="text-[9px] font-bold text-amber-700 shrink-0">▶</span>
+                </span>
+              </div>
+              <div id="homePersonalesTotal" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
+              <div id="homePersonalesDetail" class="text-[10px] font-semibold text-amber-800/90 truncate">Solo registro</div>
+            </div>
           </div>
 
           <!-- Panel desplegable de detalle de Gastos Fijos y Supermercado en Inicio -->
@@ -6385,7 +6394,7 @@
             b.abono_puntual += monto;
           } else if (tipoIng === 'Presupuesto' || tipoIng === 'Abono Saldo' || tipoIng === 'Abono saldo' || cat === 'Abono Saldo' || cat === 'Abono saldo') {
             b.abono_presupuesto += monto;
-          } else if (tipoIng === 'Reembolso' || (isBudgetDest && (tipoIng === 'Devolución' || tipoIng === 'Devolucion' || cat === 'Devolución' || cat === 'REEMBOLSO_DEVOLUCION' || m.estado_reembolso === 'Reembolso'))) {
+          } else if (tipoIng !== 'Devolución gasto personal' && (tipoIng === 'Reembolso' || (isBudgetDest && (tipoIng === 'Devolución' || tipoIng === 'Devolucion' || cat === 'Devolución' || cat === 'REEMBOLSO_DEVOLUCION' || m.estado_reembolso === 'Reembolso')))) {
             b.devolucion_familiar += monto;
             b.cats['Reembolso'] = (b.cats['Reembolso'] || 0) + monto;
             if (!b.cat_items['Reembolso']) b.cat_items['Reembolso'] = [];
@@ -6579,11 +6588,13 @@
       const gfBtn = document.getElementById('homeKpiGfBtn');
       const supBtn = document.getElementById('homeKpiSupBtn');
       const ingBtn = document.getElementById('homeKpiIngBtn');
+      const persBtn = document.getElementById('homeKpiPersBtn');
       const gfChev = document.getElementById('homeGfChevron');
       const supChev = document.getElementById('homeSupChevron');
       const ingChev = document.getElementById('homeIngChevron');
+      const persChev = document.getElementById('homePersChevron');
 
-      const mode = state.activeTopKpiDrilldown; // 'GF' | 'SUP' | 'ING' | null
+      const mode = state.activeTopKpiDrilldown; // 'GF' | 'SUP' | 'ING' | 'PERS' | null
 
       if (gfBtn) {
         gfBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
@@ -6599,7 +6610,12 @@
       }
       if (gfChev) gfChev.textContent = mode === 'GF' ? '▼' : '▶';
       if (supChev) supChev.textContent = mode === 'SUP' ? '▼' : '▶';
+      if (persBtn) {
+        persBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
+          (mode === 'PERS' ? 'bg-amber-100/90 border-amber-500 ring-2 ring-amber-500/25 shadow-sm' : 'bg-amber-50/80 hover:bg-amber-100/70 border-amber-200/80');
+      }
       if (ingChev) ingChev.textContent = mode === 'ING' ? '▼' : '▶';
+      if (persChev) persChev.textContent = mode === 'PERS' ? '▼' : '▶';
 
       const showDrillGuide = !isDrilldownGuideDismissed();
 
@@ -6612,6 +6628,80 @@
 
       panel.classList.remove('hidden');
       const monthLabel = String(curM || '').slice(0, 7);
+
+      if (mode === 'PERS') {
+        const curYM = String(curM || '').slice(0, 7);
+        const persMode = (typeof localStorage !== 'undefined' && localStorage.getItem('ff_home_pers_mode_v1') === 'GASTADO') ? 'GASTADO' : 'ADEUDADO';
+        const realPeople = (state.personalPeople || []).filter(function(p) {
+          return p && p.nombre && String(p.nombre).trim().toLowerCase() !== 'especial' && p.mostrar_en_seccion !== false;
+        });
+        const anyReqDevDrill = realPeople.some(function(p) { return p.requiere_devolucion === true; });
+        const isSinglePerson = (realPeople.length <= 1) || (state.appProfile && state.appProfile.context === 'personal');
+
+        const modeToggleHtml = anyReqDevDrill
+          ? ('<div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-[11px] font-bold">' +
+              '<button type="button" data-home-pers-mode="ADEUDADO" class="px-2.5 py-1 rounded-md transition ' + (persMode === 'ADEUDADO' ? 'bg-[#0A2558] text-white' : 'text-slate-600 hover:text-slate-900') + '">Adeudado</button>' +
+              '<button type="button" data-home-pers-mode="GASTADO" class="px-2.5 py-1 rounded-md transition ' + (persMode === 'GASTADO' ? 'bg-[#0A2558] text-white' : 'text-slate-600 hover:text-slate-900') + '">Total gastado</button>' +
+            '</div>')
+          : '';
+
+        const headerHtml =
+          '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">' +
+            '<div class="text-xs font-extrabold text-slate-800">Gastos Personales (' + escapeHtml(curYM) + ')</div>' +
+            '<div class="flex items-center gap-2">' +
+              modeToggleHtml +
+              '<button type="button" data-home-go="tab-deudas" class="text-[11px] font-bold text-[#1652B8] hover:underline">Ver sección ›</button>' +
+            '</div>' +
+          '</div>';
+
+        const peopleSummaryHtml = (!isSinglePerson && realPeople.length)
+          ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+              realPeople.map(function(p) {
+                const pd = (b.byPerson && b.byPerson[p.nombre]) ? b.byPerson[p.nombre] : { gasto: 0, dev: 0, pend: 0 };
+                const reqDev = (p.requiere_devolucion !== false);
+                const mainVal = (persMode === 'GASTADO' || !reqDev) ? Number(pd.gasto || 0) : Number(pd.pend || 0);
+                const mainLbl = (persMode === 'GASTADO' || !reqDev) ? 'Gastado' : 'Adeudado';
+                return '<div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-2 text-xs">' +
+                  '<div class="min-w-0">' +
+                    '<div class="font-bold text-slate-900 truncate">' + escapeHtml(p.nombre) + '</div>' +
+                    '<div class="text-[11px] text-slate-500">Gastado: ' + formatCLP(pd.gasto || 0) + (reqDev ? (' · Dev: ' + formatCLP(pd.dev || 0)) : '') + '</div>' +
+                  '</div>' +
+                  '<div class="text-right shrink-0">' +
+                    '<div class="text-[10px] font-bold uppercase text-slate-400">' + mainLbl + '</div>' +
+                    '<div class="font-extrabold ' + (mainVal > 0 ? 'text-amber-800' : 'text-emerald-700') + '">' + formatCLP(mainVal) + '</div>' +
+                  '</div>' +
+                '</div>';
+              }).join('') +
+            '</div>'
+          : '';
+
+        const persMovs = (state.movimientos || []).filter(function(m) {
+          if (!m || String(m.mes_imputacion || '').slice(0, 7) !== curYM) return false;
+          return (m.tipo_movimiento === 'Gasto' && m.categoria === 'Gasto personal') ||
+                 (m.tipo_movimiento === 'Ingreso' && m.tipo_ingreso === 'Devolución gasto personal');
+        }).sort(function(a, b2) {
+          return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || ''));
+        });
+
+        const movsListHtml = !persMovs.length
+          ? '<div class="text-xs text-slate-500 py-2 text-center">No hay gastos personales registrados en este mes.</div>'
+          : '<div class="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200/80 px-3 py-1 max-h-56 overflow-y-auto">' +
+              persMovs.map(function(m) {
+                const isDev = (m.tipo_movimiento === 'Ingreso');
+                const meta = String(m.fecha_compra || '').slice(0, 10) + (m.persona ? (' · ' + m.persona) : '') + (m.tarjeta && m.tarjeta !== 'No aplica' ? (' · ' + m.tarjeta) : '');
+                return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
+                  '<div class="min-w-0">' +
+                    '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || (isDev ? 'Devolución personal' : 'Gasto personal')) + '</div>' +
+                    '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(meta) + '</div>' +
+                  '</div>' +
+                  '<div class="font-extrabold shrink-0 ' + (isDev ? 'text-emerald-700' : 'text-slate-900') + '">' + (isDev ? '+' : '-') + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
+                '</div>';
+              }).join('') +
+            '</div>';
+
+        panel.innerHTML = headerHtml + peopleSummaryHtml + movsListHtml;
+        return;
+      }
 
       if (mode === 'ING') {
         const curYM = String(curM || '').slice(0, 7);
@@ -8831,13 +8921,14 @@
       const sueldoReg = Number(b.sueldo_registrado || 0);
       const sueldoMes = (sueldoDist > 0) ? sueldoDist : sueldoReg;
       const cashbackYReemb = Number(b.cashback || 0) + Number(b.devolucion_familiar || 0) + Number(b.otros_ingresos || 0);
-      const devPersonales = Number(b.personal_dev_total || 0);
+      const _hasPersModCF = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.personal === false);
+      const devPersonales = _hasPersModCF ? Number(b.personal_dev_total || 0) : 0;
       const totalIngresos = sueldoMes + cashbackYReemb + devPersonales;
 
       const egGf = Number(b.gf || 0);
       const egSup = Number(b.sup || 0);
       const egPuntual = Number(b.puntual || 0);
-      const egComprasPersonales = Number(b.personal_gasto_total || 0);
+      const egComprasPersonales = _hasPersModCF ? Number(b.personal_gasto_total || 0) : 0;
 
       // Calcular categorías de la distribución de sueldo que están marcadas con "Va en Flujo de Caja (Egreso)" (como Pago G. Pers.)
       const distItems = (state.savingsConfig && Array.isArray(state.savingsConfig.salaryDistItems))
@@ -8862,7 +8953,8 @@
       const gastosRealesMes = egGf + egSup + egPuntual + egComprasPersonales;
       const totalEgresos = gastosRealesMes + totalDistEgresos;
 
-      const ahorroEnBolsillos = Number(b.ahorro_neto || 0);
+      const _hasSavModCF = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.savings === false);
+      const ahorroEnBolsillos = _hasSavModCF ? Number(b.ahorro_neto || 0) : 0;
       const excedenteCajaSinApartar = totalIngresos - totalEgresos - ahorroEnBolsillos;
 
       return {
@@ -8887,28 +8979,34 @@
       const curBucket = byMonth[curM] || createEmptyMonthBucket(curM);
       const curCashFlow = computeCashFlowForMonthBucket(curM, curBucket);
 
+      const _cfMods = (state.appProfile && state.appProfile.modules) ? state.appProfile.modules : {};
+      const _cfShowSav = (_cfMods.savings !== false);
+      const _cfShowPers = (_cfMods.personal !== false);
       const cfCardsEl = document.getElementById('cashFlowActiveMonthCards');
       if (cfCardsEl) {
+        cfCardsEl.className = 'grid grid-cols-2 gap-3 ' + (_cfShowSav ? 'md:grid-cols-4' : 'md:grid-cols-3');
         cfCardsEl.innerHTML =
           '<div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">' +
-            '<div class="text-[10px] font-bold text-emerald-900 uppercase">➕ Total Ingresos (' + curM.slice(0, 7) + ')</div>' +
+            '<div class="text-[10px] font-bold text-emerald-900 uppercase">Total Ingresos (' + curM.slice(0, 7) + ')</div>' +
             '<div class="text-base md:text-lg font-extrabold text-emerald-800 mt-0.5">' + formatCLP(curCashFlow.totalIngresos) + '</div>' +
-            '<div class="text-[11px] text-emerald-700">Sueldo: ' + formatCLP(curCashFlow.sueldoMes) + ' + Dev/Reemb: ' + formatCLP(curCashFlow.totalIngresos - curCashFlow.sueldoMes) + '</div>' +
+            '<div class="text-[11px] text-emerald-700">Sueldo: ' + formatCLP(curCashFlow.sueldoMes) + ' + Otros: ' + formatCLP(curCashFlow.totalIngresos - curCashFlow.sueldoMes) + '</div>' +
           '</div>' +
           '<div class="p-3.5 rounded-xl bg-rose-50 border border-rose-200">' +
-            '<div class="text-[10px] font-bold text-rose-900 uppercase">➖ Total Egresos (' + curM.slice(0, 7) + ')</div>' +
+            '<div class="text-[10px] font-bold text-rose-900 uppercase">Total Egresos (' + curM.slice(0, 7) + ')</div>' +
             '<div class="text-base md:text-lg font-extrabold text-rose-700 mt-0.5">' + formatCLP(curCashFlow.totalEgresos) + '</div>' +
-            '<div class="text-[11px] text-rose-800">Pago G.Pers: ' + formatCLP(curCashFlow.totalDistEgresos) + ' • Compras Pers: ' + formatCLP(curCashFlow.egComprasPersonales) + '</div>' +
+            '<div class="text-[11px] text-rose-800">' + (_cfShowPers ? ('Pago G.Pers: ' + formatCLP(curCashFlow.totalDistEgresos) + ' · Pers: ' + formatCLP(curCashFlow.egComprasPersonales)) : ('Fijos: ' + formatCLP(curCashFlow.egGf) + ' · Alim: ' + formatCLP(curCashFlow.egSup))) + '</div>' +
           '</div>' +
-          '<div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200">' +
-            '<div class="text-[10px] font-bold text-sky-900 uppercase">Ahorro en Bolsillos (' + curM.slice(0, 7) + ')</div>' +
-            '<div class="text-base md:text-lg font-extrabold text-sky-900 mt-0.5">' + formatCLP(curCashFlow.ahorroEnBolsillos) + '</div>' +
-            '<div class="text-[11px] text-sky-800">Transferido a reservas</div>' +
-          '</div>' +
+          (_cfShowSav
+            ? ('<div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200">' +
+                '<div class="text-[10px] font-bold text-sky-900 uppercase">Ahorros (' + curM.slice(0, 7) + ')</div>' +
+                '<div class="text-base md:text-lg font-extrabold text-sky-900 mt-0.5">' + formatCLP(curCashFlow.ahorroEnBolsillos) + '</div>' +
+                '<div class="text-[11px] text-sky-800">Transferido a ahorros</div>' +
+              '</div>')
+            : '') +
           '<div class="p-3.5 rounded-xl bg-teal-50 border-2 border-teal-500 shadow-sm">' +
             '<div class="text-[10px] font-extrabold text-teal-950 uppercase">Saldo Neto (' + curM.slice(0, 7) + ')</div>' +
             '<div class="text-base md:text-lg font-extrabold ' + (curCashFlow.excedenteCajaSinApartar >= 0 ? 'text-teal-900' : 'text-rose-600') + ' mt-0.5">' + formatCLP(curCashFlow.excedenteCajaSinApartar) + '</div>' +
-            '<div class="text-[11px] text-teal-800">Ingresos − Egresos − Ahorro</div>' +
+            '<div class="text-[11px] text-teal-800">' + (_cfShowSav ? 'Ingresos − Egresos − Ahorro' : 'Ingresos − Egresos') + '</div>' +
           '</div>';
       }
 
@@ -8980,23 +9078,23 @@
         const _hasSavCF = !(_profCF.modules && _profCF.modules.savings === false);
         const _isPersCF = !_hasPersModCF;
         const cfRowsDef = [
-          { title: '➕ Ingresos', field: 'totalIngresos', bold: true, bg: 'bg-emerald-50/70 row-bg-emerald-50', groupKey: 'cf_ing' },
+          { title: 'Ingresos', field: 'totalIngresos', bold: true, bg: 'bg-emerald-50/70 row-bg-emerald-50', groupKey: 'cf_ing' },
           { title: 'Sueldo', field: 'sueldoMes', bold: false, parentGroup: 'cf_ing' },
           { title: 'Ingresos / Reemb.', field: 'cashbackYReemb', bold: false, parentGroup: 'cf_ing' }
         ].concat(_isPersCF ? [] : [
           { title: 'Devoluciones', field: 'devPersonales', bold: false, parentGroup: 'cf_ing' }
         ]).concat([
-          { title: '➖ Egresos', field: 'totalEgresos', invert: true, bold: true, bg: 'bg-rose-50/70 row-bg-rose-50', groupKey: 'cf_egr' },
-          { title: '🏠 Gastos Fijos', field: 'egGf', invert: true, bold: false, parentGroup: 'cf_egr' },
-          { title: '🛒 Alimentación', field: 'egSup', invert: true, bold: false, parentGroup: 'cf_egr' },
+          { title: 'Egresos', field: 'totalEgresos', invert: true, bold: true, bg: 'bg-rose-50/70 row-bg-rose-50', groupKey: 'cf_egr' },
+          { title: 'Gastos Fijos', field: 'egGf', invert: true, bold: false, parentGroup: 'cf_egr' },
+          { title: 'Alimentación', field: 'egSup', invert: true, bold: false, parentGroup: 'cf_egr' },
           { title: 'Gasto Puntual', field: 'egPuntual', invert: true, bold: false, parentGroup: 'cf_egr' }
         ]).concat(_hasDistCF ? distChildRows : []).concat(_isPersCF ? [] : [
-          { title: '🛍️ Compras Pers.', field: 'egComprasPersonales', invert: true, bold: false, parentGroup: 'cf_egr' }
+          { title: 'Compras Pers.', field: 'egComprasPersonales', invert: true, bold: false, parentGroup: 'cf_egr' }
         ]).concat(_hasSavCF ? [
           { title: 'Ahorros', field: 'ahorroEnBolsillos', bold: true, bg: 'bg-sky-50/70 row-bg-sky-50' }
         ] : []).concat([
           { title: 'Saldo Neto', field: 'excedenteCajaSinApartar', bold: true, bg: 'bg-teal-100/80 row-bg-teal-100' },
-          { title: '📈 Acumulado', field: 'saldoAcumulado', bold: true, bg: 'bg-indigo-50/90' }
+          { title: 'Acumulado', field: 'saldoAcumulado', bold: true, bg: 'bg-indigo-50/90' }
         ]);
 
         cfBodyEl.innerHTML = cfRowsDef.filter(function(r) {
@@ -13269,7 +13367,8 @@
             const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
             renderTopKpiDrilldown(b, curM);
           };
-          const toggleBtn = e.target.closest('[data-top-kpi-toggle]');
+          if (e.target.closest('[data-set-home-pers-mode]')) return;
+        const toggleBtn = e.target.closest('[data-top-kpi-toggle]');
           if (toggleBtn) {
             const targetMode = toggleBtn.getAttribute('data-top-kpi-toggle');
             state.activeTopKpiDrilldown = (state.activeTopKpiDrilldown === targetMode) ? null : targetMode;
@@ -19040,15 +19139,35 @@
         hIngDet.textContent = ingParts.length ? ingParts.join(' · ') : 'Extra · Reemb · Cashback';
       }
 
-      // Gastos Personales
-      const visiblePeople = (state.personalPeople || []).filter(function(p) { return p.mostrar_en_seccion !== false; });
+      // Gastos Personales: Adeudado solo si alguna persona requiere devolución; si no, Solo registro (total gastado)
+      const visiblePeople = (state.personalPeople || []).filter(function(p) {
+        return p && p.nombre && String(p.nombre).trim().toLowerCase() !== 'especial' && p.mostrar_en_seccion !== false;
+      });
+      const _anyReqDev = visiblePeople.some(function(p) { return p.requiere_devolucion === true; });
+      const _persMode = (_anyReqDev && typeof localStorage !== 'undefined' && localStorage.getItem('ff_home_pers_mode_v1') === 'GASTADO')
+        ? 'GASTADO'
+        : (_anyReqDev ? 'ADEUDADO' : 'GASTADO');
+      const _pmSw = document.getElementById('homePersModeSwitch');
+      if (_pmSw) {
+        _pmSw.classList.toggle('hidden', !_anyReqDev);
+        const _optA = document.getElementById('homePersModeOptAdeudado');
+        const _optG = document.getElementById('homePersModeOptGastado');
+        if (_optA) _optA.className = 'px-1.5 py-0.5 rounded transition cursor-pointer ' + (_persMode === 'ADEUDADO' ? 'bg-amber-900 text-white' : 'text-amber-900 hover:bg-amber-200');
+        if (_optG) _optG.className = 'px-1.5 py-0.5 rounded transition cursor-pointer ' + (_persMode === 'GASTADO' ? 'bg-amber-900 text-white' : 'text-amber-900 hover:bg-amber-200');
+      }
       let totalPersPend = 0;
       const persParts = [];
       visiblePeople.forEach(function(p) {
         const pData = (b.byPerson && b.byPerson[p.nombre]) ? b.byPerson[p.nombre] : { pend: 0, gasto: 0 };
-        const val = (p.requiere_devolucion === true) ? Number(pData.pend || 0) : Number(pData.gasto || 0);
+        const val = (_persMode === 'GASTADO' || p.requiere_devolucion !== true) ? Number(pData.gasto || 0) : Number(pData.pend || 0);
         totalPersPend += val;
-        persParts.push(p.nombre.slice(0, 1).toUpperCase() + ': ' + (masked ? '$•••' : formatCLP(val)));
+        if (!_anyReqDev) {
+          if (visiblePeople.length > 1) persParts.push(p.nombre.slice(0, 1).toUpperCase() + ': ' + (masked ? '$•••' : formatCLP(val)));
+        } else if (visiblePeople.length === 1) {
+          persParts.push((_persMode === 'GASTADO' ? 'Gastado: ' : 'Adeudado: ') + (masked ? '$•••' : formatCLP(val)));
+        } else {
+          persParts.push(p.nombre.slice(0, 1).toUpperCase() + ': ' + (masked ? '$•••' : formatCLP(val)));
+        }
       });
       safeSetText('homePersonalesTotal', fmtHomeCLP(totalPersPend));
       safeSetText('homePersonalesDetail', persParts.length > 0 ? persParts.slice(0, 2).join(' · ') : 'Sin personas');
@@ -19438,6 +19557,7 @@
           if (typeof triggerLightHaptic === 'function') triggerLightHaptic(8);
           return;
         }
+        if (e.target.closest('[data-set-home-pers-mode]')) return;
         const homeToggleBtn = e.target.closest('#tab-inicio [data-top-kpi-toggle]');
         if (homeToggleBtn) {
           const targetMode = homeToggleBtn.getAttribute('data-top-kpi-toggle');
@@ -23544,6 +23664,22 @@
       setTimeout(function() {
         window.maybeStartSectionTour(state.activeTab || 'tab-inicio', false);
       }, 1400);
+
+
+      document.addEventListener('click', function(e) {
+        const inlineOpt = e.target && e.target.closest ? e.target.closest('[data-set-home-pers-mode], [data-home-pers-mode]') : null;
+        if (!inlineOpt) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const nextM = inlineOpt.getAttribute('data-set-home-pers-mode') || inlineOpt.getAttribute('data-home-pers-mode') || 'ADEUDADO';
+        try { localStorage.setItem('ff_home_pers_mode_v1', nextM); } catch (_e) {}
+        const agg0 = state._lastAggregates || computeAggregates();
+        if (typeof renderHomeDashboard === 'function') renderHomeDashboard(agg0, state.selectedMonth);
+        if (state.activeTopKpiDrilldown === 'PERS' && typeof renderTopKpiDrilldown === 'function') {
+          const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
+          renderTopKpiDrilldown(b0, state.selectedMonth);
+        }
+      }, true);
 
     })();
   </script>
