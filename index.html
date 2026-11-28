@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.19" />
-  <meta name="app-notes" content="Alpha 19: Encabezado de Registro limpio sin la etiqueta innecesaria de calculo automatico." />
+  <meta name="app-build" content="2.6.0-alpha.20" />
+  <meta name="app-notes" content="Alpha 20: Autoregistro ahora permite clasificar transferencias y cargos como Gasto, Pago TC, Pago Credito, Traspaso o Ahorro." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -12031,20 +12031,12 @@
         }
 
         let catOptions = '';
-        if (it.isSavings || String(it.categoria || '').indexOf('SAV_POCKET::') === 0 || it.categoria === 'AHORRO_CUENTA') {
-          catOptions = buildAutoregSavingsOptionsHtml(it.categoria, it.persona);
-        } else if (it.isRefund || it.isTransferIn || it.categoria === 'INGRESO_SUELDO' || it.categoria === 'INGRESO_OTRO' || it.categoria === 'INGRESO_TRANSFERENCIA' || it.categoria === 'REEMBOLSO_DEVOLUCION' || it.categoria === 'REEMBOLSO_CASHBACK') {
+        if (it.isRefund || it.isTransferIn || it.categoria === 'INGRESO_SUELDO' || it.categoria === 'INGRESO_OTRO' || it.categoria === 'INGRESO_TRANSFERENCIA' || it.categoria === 'REEMBOLSO_DEVOLUCION' || it.categoria === 'REEMBOLSO_CASHBACK') {
           catOptions = buildAutoregIncomeOptionsHtml(it.categoria);
+        } else if (typeof window.buildAutoregOutflowOptionsHtml === 'function') {
+          catOptions = window.buildAutoregOutflowOptionsHtml(it);
         } else {
-          // Para Cargo / Pago (y Transferencia Enviada), mostrar únicamente las categorías de gasto
-          const prefixOpts = (it.isTransferOut || it.categoria === 'POR_CATEGORIZAR')
-            ? ['<option value="POR_CATEGORIZAR"' + (it.categoria === 'POR_CATEGORIZAR' ? ' selected' : '') + '>-- Seleccionar Categoría --</option>']
-            : [];
-          const _revAllowPers = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.personal === false);
-          catOptions = prefixOpts.concat(state.categories.filter(function(c) { return _revAllowPers || c.nombre_categoria === it.categoria || (c.nombre_categoria !== 'Gasto personal' && c.grupo_presupuesto !== 'Personal'); }).map(function(c) {
-            const sel = (c.nombre_categoria === it.categoria) ? ' selected' : '';
-            return '<option value="' + escapeHtml(c.nombre_categoria) + '"' + sel + '>' + escapeHtml(c.nombre_categoria) + '</option>';
-          })).join('');
+          catOptions = buildAutoregSavingsOptionsHtml(it.categoria, it.persona);
         }
 
         const rowBg = it.isDup ? 'bg-rose-50/50' : (it.isTransfer ? 'bg-amber-50/40' : (it.isRefund ? 'bg-teal-50/40' : (it.isSavings ? 'bg-sky-50/40' : 'bg-white')));
@@ -15058,12 +15050,23 @@
           it.medio_pago = finalMedio;
 
           const rawItCat = String(it.categoria || '');
+          const isPagoTcSel = rawItCat.indexOf('PAGO_TC::') === 0;
+          const isPagoTraspasoSel = rawItCat.indexOf('PAGO_TRASPASO::') === 0;
+          const isPagoLoanSel = rawItCat.indexOf('PAGO_LOAN::') === 0;
+          const isPagoInternal = isPagoTcSel || isPagoTraspasoSel;
+          const pagoDestName = isPagoTcSel
+            ? rawItCat.replace(/^PAGO_TC::/, '').trim()
+            : (isPagoTraspasoSel ? rawItCat.replace(/^PAGO_TRASPASO::/, '').trim() : '');
+          const pagoLoanObj = isPagoLoanSel
+            ? (state.loans || []).find(function(l) { return l && l.id === rawItCat.replace(/^PAGO_LOAN::/, '').trim(); })
+            : null;
+
           const isSavingsPocketSel = rawItCat.indexOf('SAV_POCKET::') === 0;
-          const isSavingsMov = Boolean(it.isSavings || isSavingsPocketSel || rawItCat === 'AHORRO_CUENTA' || rawItCat === 'Ahorro' || /^ahorro\s*20\b/i.test(String(it.detalle || '').trim()));
+          const isSavingsMov = Boolean(!isPagoInternal && !isPagoLoanSel && (isSavingsPocketSel || rawItCat === 'AHORRO_CUENTA' || rawItCat === 'Ahorro' || (it.isSavings && rawItCat === 'POR_CATEGORIZAR') || /^ahorro\s*20\b/i.test(String(it.detalle || '').trim())));
           const isDirectIncomeSel = (rawItCat === 'INGRESO_SUELDO' || rawItCat === 'INGRESO_OTRO');
-          const isRefundMov = Boolean(!isSavingsMov && !isDirectIncomeSel && (it.isRefund || rawItCat === 'REEMBOLSO_DEVOLUCION' || rawItCat === 'REEMBOLSO_CASHBACK'));
-          const isIncomeTransfer = Boolean(!isSavingsMov && !isRefundMov && (isDirectIncomeSel || it.isTransferIn || rawItCat === 'INGRESO_TRANSFERENCIA'));
-          const tipoMov = isSavingsMov ? 'Ahorro' : ((isRefundMov || isIncomeTransfer) ? 'Ingreso' : 'Gasto');
+          const isRefundMov = Boolean(!isPagoInternal && !isPagoLoanSel && !isSavingsMov && !isDirectIncomeSel && (it.isRefund || rawItCat === 'REEMBOLSO_DEVOLUCION' || rawItCat === 'REEMBOLSO_CASHBACK'));
+          const isIncomeTransfer = Boolean(!isPagoInternal && !isPagoLoanSel && !isSavingsMov && !isRefundMov && (isDirectIncomeSel || it.isTransferIn || rawItCat === 'INGRESO_TRANSFERENCIA'));
+          const tipoMov = isPagoInternal ? 'Pago' : (isSavingsMov ? 'Ahorro' : ((isRefundMov || isIncomeTransfer) ? 'Ingreso' : 'Gasto'));
           const pTarget = (it.persona === 'Familiar' || !it.persona) ? 'Presupuesto' : it.persona;
           const tipoIng = isDirectIncomeSel
             ? (rawItCat === 'INGRESO_SUELDO' ? 'Sueldo' : 'Ingreso')
@@ -15073,14 +15076,22 @@
           const savPocketChosen = isSavingsPocketSel
             ? rawItCat.replace(/^SAV_POCKET::/, '').trim()
             : ((typeof getSavingsPocketsForOwner === 'function' && getSavingsPocketsForOwner(pTarget)[0]) || 'Ahorro');
-          const finalCat = isSavingsMov ? (savPocketChosen || 'Ahorro') : ((isRefundMov || isIncomeTransfer) ? 'Ingreso' : rawItCat);
+          const finalCat = isPagoTcSel
+            ? 'Pago TC'
+            : (isPagoTraspasoSel
+                ? 'Traspaso'
+                : (pagoLoanObj
+                    ? (pagoLoanObj.categoria || 'Gasto fijo')
+                    : (isSavingsMov ? (savPocketChosen || 'Ahorro') : ((isRefundMov || isIncomeTransfer) ? 'Ingreso' : rawItCat))));
           const esPers = finalCat === 'Gasto personal';
 
           it.persona = pTarget;
           it.tipo_movimiento = tipoMov;
           it.categoria = finalCat;
-          it.grupo_presupuesto = resolveBudgetGroupClient(tipoMov, finalCat);
+          it.grupo_presupuesto = isPagoInternal ? 'Pago interno' : resolveBudgetGroupClient(tipoMov, finalCat);
           it.tipo_ingreso = tipoIng;
+          it.pago_subtipo = isPagoTcSel ? 'TARJETA_CREDITO' : (isPagoTraspasoSel ? 'TRASPASO_CUENTA' : (pagoLoanObj ? 'CREDITO_PRESTAMO' : ''));
+          it.pago_destino = isPagoInternal ? pagoDestName : (pagoLoanObj ? pagoLoanObj.nombre : '');
 
           const isValidSaveCat = state.categories.some(function(c) { return c.nombre_categoria === finalCat; });
           const cleanDetName = String(it.detalle || '').trim();
@@ -15137,8 +15148,21 @@
               texto_cuotas: 'Sin cuotas',
               estado_reembolso: isRefundMov ? 'Reembolso' : (esPers ? 'Pendiente' : 'No aplica'),
               estado_registro: 'Confirmado',
-              origen: it.origen
+              origen: it.origen,
+              pago_subtipo: it.pago_subtipo || '',
+              pago_destino: it.pago_destino || '',
+              updated_at_ms: Date.now()
             };
+            if (isPagoInternal) {
+              newMov.grupo_presupuesto = 'Pago interno';
+              newMov.ciclo_facturacion = 'Sin tarjeta de crédito';
+            }
+            if (pagoLoanObj) {
+              if (!pagoLoanObj.pagos) pagoLoanObj.pagos = {};
+              const lYM = String(fCuotaYMD || '').slice(0, 7);
+              pagoLoanObj.pagos[lYM] = { fecha: fCuotaYMD, monto: Math.abs(Number(it.monto || 0)), id_movimiento: newMov.id_movimiento };
+              pagoLoanObj.cuotas_pagadas = Math.min(Number(pagoLoanObj.cuotas_totales || 9999), Number(pagoLoanObj.cuotas_pagadas || 0) + 1);
+            }
             unmarkDeletedOnExplicitCreate(newMov);
             state.movimientos.unshift(newMov);
             createdMovementsForBackend.push(newMov);
@@ -17091,19 +17115,12 @@
       }
 
       let catOptions = '';
-      if (it.isSavings || String(it.categoria || '').indexOf('SAV_POCKET::') === 0 || it.categoria === 'AHORRO_CUENTA') {
-        catOptions = buildAutoregSavingsOptionsHtml(it.categoria, it.persona);
-      } else if (it.isRefund || it.isTransferIn || it.categoria === 'INGRESO_SUELDO' || it.categoria === 'INGRESO_OTRO' || it.categoria === 'INGRESO_TRANSFERENCIA' || it.categoria === 'REEMBOLSO_DEVOLUCION' || it.categoria === 'REEMBOLSO_CASHBACK') {
+      if (it.isRefund || it.isTransferIn || it.categoria === 'INGRESO_SUELDO' || it.categoria === 'INGRESO_OTRO' || it.categoria === 'INGRESO_TRANSFERENCIA' || it.categoria === 'REEMBOLSO_DEVOLUCION' || it.categoria === 'REEMBOLSO_CASHBACK') {
         catOptions = buildAutoregIncomeOptionsHtml(it.categoria);
+      } else if (typeof window.buildAutoregOutflowOptionsHtml === 'function') {
+        catOptions = window.buildAutoregOutflowOptionsHtml(it);
       } else {
-        const prefixOpts = (it.isTransferOut || it.categoria === 'POR_CATEGORIZAR')
-          ? ['<option value="POR_CATEGORIZAR"' + (it.categoria === 'POR_CATEGORIZAR' ? ' selected' : '') + '>-- Seleccionar Categoría --</option>']
-          : [];
-        const _revAllowPers = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.personal === false);
-          catOptions = prefixOpts.concat(state.categories.filter(function(c) { return _revAllowPers || c.nombre_categoria === it.categoria || (c.nombre_categoria !== 'Gasto personal' && c.grupo_presupuesto !== 'Personal'); }).map(function(c) {
-          const sel = (c.nombre_categoria === it.categoria) ? ' selected' : '';
-          return '<option value="' + escapeHtml(c.nombre_categoria) + '"' + sel + '>' + escapeHtml(c.nombre_categoria) + '</option>';
-        })).join('');
+        catOptions = buildAutoregSavingsOptionsHtml(it.categoria, it.persona);
       }
 
       const cuotaHtml = it.cuotas_totales > 1
@@ -22927,6 +22944,55 @@
           showToast((isRet ? 'Retiro de ahorro' : 'Aporte de ahorro') + ' ("' + detalle + '") guardado en "' + catSelVal + '" por ' + formatCLP(montoRaw) + '.', '🏦');
         });
       }
+
+
+      window.buildAutoregOutflowOptionsHtml = function(it) {
+        const curCat = String((it && it.categoria) || '');
+        const prefixOpts = (it && (it.isTransferOut || curCat === 'POR_CATEGORIZAR'))
+          ? ['<option value="POR_CATEGORIZAR"' + (curCat === 'POR_CATEGORIZAR' ? ' selected' : '') + '>-- Seleccionar Tipo / Categoría --</option>']
+          : [];
+
+        const _revAllowPers = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.personal === false);
+        const gastoOpts = (state.categories || [])
+          .filter(function(c) { return _revAllowPers || c.nombre_categoria === curCat || (c.nombre_categoria !== 'Gasto personal' && c.grupo_presupuesto !== 'Personal'); })
+          .map(function(c) {
+            const sel = (c.nombre_categoria === curCat) ? ' selected' : '';
+            return '<option value="' + escapeHtml(c.nombre_categoria) + '"' + sel + '>' + escapeHtml(c.nombre_categoria) + '</option>';
+          }).join('');
+
+        // Pagos: Tarjetas de Crédito, Créditos/Préstamos y Traspaso entre cuentas
+        const pagoItems = [];
+        (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Crédito'; }).forEach(function(c) {
+          const val = 'PAGO_TC::' + c.nombre_tarjeta;
+          pagoItems.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>💳 Pago TC: ' + escapeHtml(c.nombre_tarjeta) + '</option>');
+        });
+        (state.loans || []).forEach(function(l) {
+          if (!l || !l.id) return;
+          const val = 'PAGO_LOAN::' + l.id;
+          pagoItems.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>🏛️ Pago Crédito: ' + escapeHtml(l.nombre) + '</option>');
+        });
+        const debitAccs = (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Débito'; }).map(function(c) { return c.nombre_tarjeta; }).concat(['Efectivo']);
+        debitAccs.forEach(function(acc) {
+          const val = 'PAGO_TRASPASO::' + acc;
+          pagoItems.push('<option value="' + escapeHtml(val) + '"' + (curCat === val ? ' selected' : '') + '>🔁 Traspaso a: ' + escapeHtml(acc) + '</option>');
+        });
+
+        // Ahorro (bolsillos del propietario)
+        const owner = (it && it.persona) ? it.persona : 'Presupuesto';
+        const pockets = (typeof getSavingsPocketsForOwner === 'function')
+          ? getSavingsPocketsForOwner(owner)
+          : ((typeof getUserSavingsCategories === 'function') ? getUserSavingsCategories() : ['Ahorro Mensual']);
+        const savItems = (pockets || []).map(function(p) {
+          const val = 'SAV_POCKET::' + p;
+          const isSel = (curCat === val) || (curCat === 'AHORRO_CUENTA' && p === pockets[0]);
+          return '<option value="' + escapeHtml(val) + '"' + (isSel ? ' selected' : '') + '>🏦 Ahorro: ' + escapeHtml(p) + '</option>';
+        }).join('');
+
+        return prefixOpts.join('') +
+          '<optgroup label="💸 Gasto (Categorías)">' + gastoOpts + '</optgroup>' +
+          (pagoItems.length ? ('<optgroup label="💳 Pago / Traspaso">' + pagoItems.join('') + '</optgroup>') : '') +
+          (savItems ? ('<optgroup label="🏦 Ahorro (Bolsillos)">' + savItems + '</optgroup>') : '');
+      };
 
     })();
   </script>
