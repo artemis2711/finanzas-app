@@ -4302,13 +4302,13 @@
           if (p.type === 'month') m = p.value;
           if (p.type === 'day') d = p.value;
         });
-        return { todayYMD: y + '-' + m + '-' + d, monthYMD: y + '-' + m + '-01' };
+        return { todayYMD: y + '-' + m + '-' + d, ymd: y + '-' + m + '-' + d, monthYMD: y + '-' + m + '-01' };
       } catch (e) {
         const now = new Date();
         const y = now.getFullYear();
         const m = String(now.getMonth() + 1).padStart(2, '0');
         const d = String(now.getDate()).padStart(2, '0');
-        return { todayYMD: y + '-' + m + '-' + d, monthYMD: y + '-' + m + '-01' };
+        return { todayYMD: y + '-' + m + '-' + d, ymd: y + '-' + m + '-' + d, monthYMD: y + '-' + m + '-01' };
       }
     }
 
@@ -14493,7 +14493,7 @@
               selectedCard: payload.selectedCard || '',
               cards: (state.cards || []).map(function(c) { return c.nombre_tarjeta; }),
               categories: (state.categories || []).map(function(c) { return c.nombre_categoria; }),
-              referenceDate: getChileDateAndMonth().ymd
+              referenceDate: getChileDateAndMonth().todayYMD
             })
           });
           const data = await resp.json().catch(function() { return null; });
@@ -21863,7 +21863,7 @@
               document.getElementById('payLoanId').value = loan.id;
               document.getElementById('payLoanModalTitle').textContent = 'Registrar Cuota ' + nextNum + ' de ' + loan.total_cuotas;
               document.getElementById('payLoanSubtitle').textContent = loan.nombre + (loan.entidad ? (' • ' + loan.entidad) : '') + ' — Ajusta el monto si varió por UF o reajuste.';
-              document.getElementById('payLoanFecha').value = getChileDateAndMonth().ymd;
+              document.getElementById('payLoanFecha').value = getChileDateAndMonth().todayYMD;
               document.getElementById('payLoanMonto').value = Math.round(Number(loan.cuota_mensual || 0));
               const medioEl = document.getElementById('payLoanMedio');
               if (medioEl) {
@@ -21930,7 +21930,7 @@
             const id = document.getElementById('payLoanId').value;
             const loan = state.loans.find(function(l) { return l.id === id; });
             if (!loan) return;
-            const fecha = String(document.getElementById('payLoanFecha').value || getChileDateAndMonth().ymd).slice(0, 10);
+            const fecha = String(document.getElementById('payLoanFecha').value || getChileDateAndMonth().todayYMD).slice(0, 10);
             const monto = Math.round(Number(document.getElementById('payLoanMonto').value || 0));
             const medio = document.getElementById('payLoanMedio').value || 'Transferencia';
             const tarjeta = document.getElementById('payLoanTarjeta').value || 'No aplica';
@@ -22141,7 +22141,9 @@
       function computeRealBalanceForAccount(accName) {
         const cfg = (state.accountBalances && state.accountBalances[accName]) ? state.accountBalances[accName] : null;
         if (!cfg || typeof cfg.saldo_base !== 'number') return null;
-        const baseDate = String(cfg.fecha_cuadre || '2000-01-01').slice(0, 10);
+        let baseDate = (cfg.fecha_cuadre && /^\d{4}-\d{2}-\d{2}/.test(String(cfg.fecha_cuadre)) && String(cfg.fecha_cuadre).slice(0, 10) !== '2000-01-01')
+          ? String(cfg.fecha_cuadre).slice(0, 10)
+          : (cfg.cuadre_ts ? new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Santiago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(Number(cfg.cuadre_ts))) : getChileDateAndMonth().todayYMD);
         const baseTs = Number(cfg.cuadre_ts || 0);
         const baseLabel = cfg.hora_cuadre ? (baseDate + ' · ' + cfg.hora_cuadre) : baseDate;
         let bal = Number(cfg.saldo_base || 0);
@@ -22272,7 +22274,7 @@
         const ws2 = XLSX.utils.json_to_sheet(Object.keys(byM).sort().map(function(k) { return byM[k]; }));
         XLSX.utils.book_append_sheet(wb, ws2, 'Resumen Mensual');
 
-        const stamp = getChileDateAndMonth().ymd;
+        const stamp = getChileDateAndMonth().todayYMD;
         XLSX.writeFile(wb, 'finanzas_' + stamp + '.xlsx');
         showToast('Excel descargado (' + rows.length + ' movimientos).', '✓');
       }
@@ -22292,7 +22294,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'finanzas_' + getChileDateAndMonth().ymd + '.csv';
+        a.download = 'finanzas_' + getChileDateAndMonth().todayYMD + '.csv';
         document.body.appendChild(a);
         a.click();
         a.remove();
@@ -22338,7 +22340,7 @@
             const curYM = String(state.selectedMonth || CHILE_NOW.monthYMD).slice(0, 7);
             const finalAmt = Math.round(Number(bill.monto_estimado || 0));
             if (finalAmt <= 0) { showToast('Ingresa un monto válido.', '⚠️'); return; }
-            const fecha = getChileDateAndMonth().ymd;
+            const fecha = getChileDateAndMonth().todayYMD;
             const defCard = (bill.medio_pago === 'Efectivo') ? 'No aplica' : (state.defaultCardByType[bill.medio_pago === 'Crédito' ? 'Crédito' : 'Débito'] || 'No aplica');
             const movId = 'MOV-REC-' + Date.now();
             state.movimientos.unshift({
@@ -22409,7 +22411,7 @@
               showToast('Seguimiento de saldo quitado para "' + acc + '".', 'ℹ️');
             } else {
               const numVal = Math.round(Number(trimmed.replace(/[^0-9-]/g, '') || 0));
-              state.accountBalances[acc] = { saldo_base: numVal, fecha_cuadre: getChileDateAndMonth().ymd, hora_cuadre: new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }), cuadre_ts: Date.now() };
+              state.accountBalances[acc] = { saldo_base: numVal, fecha_cuadre: getChileDateAndMonth().todayYMD, hora_cuadre: new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }), cuadre_ts: Date.now() };
               showToast('Saldo real de "' + acc + '" guardado: ' + formatCLP(numVal), '✓');
             }
             saveAllStateInstant(true);
@@ -22463,7 +22465,7 @@
               showToast('Seguimiento de saldo quitado para "' + acc + '".', 'ℹ️');
             } else {
               const numVal = Math.round(Number(trimmed.replace(/[^0-9-]/g, '') || 0));
-              state.accountBalances[acc] = { saldo_base: numVal, fecha_cuadre: getChileDateAndMonth().ymd, hora_cuadre: new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }), cuadre_ts: Date.now() };
+              state.accountBalances[acc] = { saldo_base: numVal, fecha_cuadre: getChileDateAndMonth().todayYMD, hora_cuadre: new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }), cuadre_ts: Date.now() };
               showToast('Saldo real de "' + acc + '" guardado: ' + formatCLP(numVal), '✓');
             }
             saveAllStateInstant(true);
