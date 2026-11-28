@@ -858,27 +858,59 @@
         margin-top: 0.5rem !important;
       }
       body:not(.force-mobile-view) #homeSaldoMes {
-        font-size: 1.65rem !important;
-        line-height: 1.95rem !important;
+        font-size: 1.35rem !important;
+        line-height: 1.65rem !important;
+      }
+      body:not(.force-mobile-view) #homeSaldoLabel {
+        font-size: 0.75rem !important;
+      }
+      body:not(.force-mobile-view) #homePcBudgetPill {
+        font-size: 0.9rem !important;
+        padding: 0.45rem 0.9rem !important;
+      }
+      body:not(.force-mobile-view) #homePcBudgetPill .text-\[10px\] {
+        font-size: 0.7rem !important;
       }
       body:not(.force-mobile-view) #homeKpiGfBtn,
       body:not(.force-mobile-view) #homeKpiSupBtn,
       body:not(.force-mobile-view) #homeBalanceCard .grid.grid-cols-3 > * {
-        padding: 0.45rem 0.7rem !important;
+        padding: 0.65rem 0.9rem !important;
+      }
+      body:not(.force-mobile-view) #homeGfConsumo,
+      body:not(.force-mobile-view) #homeSupConsumo,
+      body:not(.force-mobile-view) #homePersonalesTotal {
+        font-size: 1.15rem !important;
+        line-height: 1.45rem !important;
+      }
+      body:not(.force-mobile-view) #homeBalanceKpiRow .text-\[10px\] {
+        font-size: 0.75rem !important;
+        line-height: 1.05rem !important;
       }
       body:not(.force-mobile-view) #homePcCashflowStrip > div {
-        padding: 0.5rem 0.85rem !important;
+        padding: 0.65rem 0.95rem !important;
+      }
+      body:not(.force-mobile-view) #homePcCashflowStrip .text-\[10px\] {
+        font-size: 0.75rem !important;
       }
       body:not(.force-mobile-view) #homePcCashflowStrip .text-lg {
-        font-size: 0.95rem !important;
-        line-height: 1.25rem !important;
+        font-size: 1.15rem !important;
+        line-height: 1.45rem !important;
       }
       body:not(.force-mobile-view) #homePcCardsList > button {
-        padding: 0.55rem 0.75rem !important;
+        padding: 0.7rem 0.85rem !important;
       }
       body:not(.force-mobile-view) #homePcCardsList .text-lg {
-        font-size: 0.95rem !important;
-        line-height: 1.2rem !important;
+        font-size: 1.125rem !important;
+        line-height: 1.4rem !important;
+      }
+      body:not(.force-mobile-view) #homePcDashboardGrid h2 {
+        font-size: 0.8rem !important;
+      }
+      body:not(.force-mobile-view) #homePcDashboardGrid .text-\[10px\] {
+        font-size: 0.75rem !important;
+      }
+      body:not(.force-mobile-view) #homePcDashboardGrid .text-xs {
+        font-size: 0.85rem !important;
       }
       body:not(.force-mobile-view) #homePcRecentMovs > div {
         padding-top: 0.3rem !important;
@@ -1488,44 +1520,38 @@
         <!-- Franja rápida de Flujo de Caja del Mes -->
         <div id="homePcCashflowStrip" class="grid grid-cols-4 gap-2.5"></div>
 
-        <!-- Grilla equilibrada de 2 columnas (7 / 5) -->
-        <div class="grid grid-cols-12 gap-3 items-start">
-          <!-- Columna izquierda: Tarjetas ciclo activo + Últimos 5 movimientos -->
-          <div class="col-span-7 space-y-2.5">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>💳</span> <span>Tarjetas de Crédito — Ciclo Activo</span></h2>
-                <button type="button" data-home-go="tab-tarjetas" class="text-[11px] font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver tarjetas ›</button>
-              </div>
-              <div id="homePcCardsList" class="grid grid-cols-2 gap-2.5"></div>
+        <!-- Grilla simétrica de 2 columnas iguales (50/50 y misma altura por fila) -->
+        <div class="grid grid-cols-2 gap-3 items-stretch">
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2.5 h-full flex flex-col">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>💳</span> <span>TC &amp; Cuentas — Ciclo Activo</span></h2>
+              <button type="button" data-home-go="tab-tarjetas" class="text-xs font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver cuentas ›</button>
             </div>
-
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>🧾</span> <span>Últimos Movimientos</span></h2>
-                <button type="button" data-home-go="tab-historial" class="text-[11px] font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver historial ›</button>
-              </div>
-              <div id="homePcRecentMovs" class="divide-y divide-slate-100"></div>
-            </div>
+            <div id="homePcCardsList" class="grid grid-cols-2 gap-2.5 flex-1"></div>
           </div>
 
-          <!-- Columna derecha: Top Categorías + Estado de Gastos Personales -->
-          <div class="col-span-5 space-y-2.5">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3 space-y-2">
-              <div class="flex items-center justify-between">
-                <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>📊</span> <span>Top Categorías del Mes</span></h2>
-                <button type="button" data-home-go="tab-presupuesto" class="text-[11px] font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver resumen ›</button>
-              </div>
-              <div id="homePcTopCats" class="space-y-1.5"></div>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2.5 h-full flex flex-col">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>📊</span> <span>Top Categorías del Mes</span></h2>
+              <button type="button" data-home-go="tab-presupuesto" class="text-xs font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver resumen ›</button>
             </div>
+            <div id="homePcTopCats" class="space-y-2 flex-1"></div>
+          </div>
 
-            <div id="homePcPersonalCardWrap" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3 space-y-1.5">
-              <div class="flex items-center justify-between">
-                <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>🤝</span> <span>Gastos Personales del Mes</span></h2>
-                <button type="button" data-home-go="tab-deudas" class="text-[11px] font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver detalle ›</button>
-              </div>
-              <div id="homePcPersonalStatus" class="space-y-1.5"></div>
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2 h-full flex flex-col">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>🧾</span> <span>Últimos Movimientos</span></h2>
+              <button type="button" data-home-go="tab-historial" class="text-xs font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver historial ›</button>
             </div>
+            <div id="homePcRecentMovs" class="divide-y divide-slate-100 flex-1"></div>
+          </div>
+
+          <div id="homePcPersonalCardWrap" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2 h-full flex flex-col">
+            <div class="flex items-center justify-between">
+              <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>🤝</span> <span>Gastos Personales del Mes</span></h2>
+              <button type="button" data-home-go="tab-deudas" class="text-xs font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver detalle ›</button>
+            </div>
+            <div id="homePcPersonalStatus" class="space-y-2 flex-1"></div>
           </div>
         </div>
       </div>
@@ -5018,7 +5044,7 @@
             }
           });
           state.tabsConfig = mergedRemoteTabs;
-          (function(arr){ if (!Array.isArray(arr)) return; arr.forEach(function(t){ if (t && t.id === 'tab-tarjetas' && t.label === 'Tarjetas') t.label = 'TC & Cuentas'; }); var ci = arr.findIndex(function(t){ return t && t.id === 'tab-config'; }); if (ci >= 0 && ci !== arr.length - 1) { arr.push(arr.splice(ci, 1)[0]); } })(state.tabsConfig);
+          (function(arr){ if (!Array.isArray(arr)) return; arr.forEach(function(t){ if (t && t.id === 'tab-tarjetas' && t.label === 'Tarjetas') t.label = 'TC & Cuentas'; }); ['tab-historial', 'tab-config'].forEach(function(tid){ var ti = arr.findIndex(function(t){ return t && t.id === tid; }); if (ti >= 0) { arr.push(arr.splice(ti, 1)[0]); } }); })(state.tabsConfig);
           const deudasTab = state.tabsConfig.find(function(t) { return t && t.id === 'tab-deudas'; });
           if (deudasTab && deudasTab.label) {
             state.uiTexts.nav_gastos_personales = deudasTab.label;
@@ -5583,7 +5609,7 @@
                 }
               });
               state.tabsConfig = mergedTabs;
-              (function(arr){ if (!Array.isArray(arr)) return; arr.forEach(function(t){ if (t && t.id === 'tab-tarjetas' && t.label === 'Tarjetas') t.label = 'TC & Cuentas'; }); var ci = arr.findIndex(function(t){ return t && t.id === 'tab-config'; }); if (ci >= 0 && ci !== arr.length - 1) { arr.push(arr.splice(ci, 1)[0]); } })(state.tabsConfig);
+              (function(arr){ if (!Array.isArray(arr)) return; arr.forEach(function(t){ if (t && t.id === 'tab-tarjetas' && t.label === 'Tarjetas') t.label = 'TC & Cuentas'; }); ['tab-historial', 'tab-config'].forEach(function(tid){ var ti = arr.findIndex(function(t){ return t && t.id === tid; }); if (ti >= 0) { arr.push(arr.splice(ti, 1)[0]); } }); })(state.tabsConfig);
             }
           } catch (e) {}
         }
@@ -9641,7 +9667,7 @@
 
     function renderNavigationBars() {
       const activeTabId = state.activeTab || 'tab-registro';
-      (function(arr){ if (!Array.isArray(arr)) return; arr.forEach(function(t){ if (t && t.id === 'tab-tarjetas' && t.label === 'Tarjetas') t.label = 'TC & Cuentas'; }); var ci = arr.findIndex(function(t){ return t && t.id === 'tab-config'; }); if (ci >= 0 && ci !== arr.length - 1) { arr.push(arr.splice(ci, 1)[0]); } })(state.tabsConfig);
+      (function(arr){ if (!Array.isArray(arr)) return; arr.forEach(function(t){ if (t && t.id === 'tab-tarjetas' && t.label === 'Tarjetas') t.label = 'TC & Cuentas'; }); ['tab-historial', 'tab-config'].forEach(function(tid){ var ti = arr.findIndex(function(t){ return t && t.id === tid; }); if (ti >= 0) { arr.push(arr.splice(ti, 1)[0]); } }); })(state.tabsConfig);
       const visibleTabs = state.tabsConfig.filter(function(t) { return t.enabled !== false; });
       const navStructSig = visibleTabs.map(function(t) { return t.id + '::' + (t.icon || '') + '::' + t.label; }).join('||');
 
@@ -16463,10 +16489,10 @@
       visibleTabs.forEach(function(t) {
         if (byId[t.id]) ordered.push(t);
       });
-      const cfgIdx = ordered.findIndex(function(t) { return t && t.id === 'tab-config'; });
-      if (cfgIdx >= 0 && cfgIdx !== ordered.length - 1) {
-        ordered.push(ordered.splice(cfgIdx, 1)[0]);
-      }
+      ['tab-historial', 'tab-config'].forEach(function(tid) {
+        const ti = ordered.findIndex(function(t) { return t && t.id === tid; });
+        if (ti >= 0) ordered.push(ordered.splice(ti, 1)[0]);
+      });
       return ordered;
     }
 
@@ -18262,10 +18288,10 @@
         const dir = parseInt(moveBtn.getAttribute('data-move-dir'), 10);
         const visibleTabs = (state.tabsConfig || DEFAULT_TABS_CONFIG).filter(function(t) { return t.enabled !== false; });
         const orderedIds = getOrderedMobileBottomTabs(visibleTabs).map(function(t) { return t.id; });
-        if (tabId === 'tab-config') { showToast('Configuración siempre va al final.', 'ℹ️'); return; }
+        if (tabId === 'tab-config' || tabId === 'tab-historial') { showToast('Historial y Configuración siempre van al final.', 'ℹ️'); return; }
         const idx = orderedIds.indexOf(tabId);
         const swapIdx = idx + dir;
-        if (swapIdx >= 0 && orderedIds[swapIdx] === 'tab-config') { showToast('Configuración siempre va al final.', 'ℹ️'); return; }
+        if (swapIdx >= 0 && (orderedIds[swapIdx] === 'tab-config' || orderedIds[swapIdx] === 'tab-historial')) { showToast('Historial y Configuración siempre van al final.', 'ℹ️'); return; }
         if (idx !== -1 && swapIdx >= 0 && swapIdx < orderedIds.length) {
           const tmp = orderedIds[idx];
           orderedIds[idx] = orderedIds[swapIdx];
@@ -19069,7 +19095,7 @@
       }
 
       // 5. Estado de Gastos Personales del Mes Activo
-      const enabledPeople = (state.personalPeople || []).filter(function(p) { return p && p.nombre && p.mostrar_en_seccion !== false; });
+      const enabledPeople = (state.personalPeople || []).filter(function(p) { return p && p.nombre && String(p.nombre).trim().toLowerCase() !== 'especial' && p.mostrar_en_seccion !== false; });
       if (!enabledPeople.length) {
         persHost.innerHTML = '<div class="text-xs text-slate-400 py-3 text-center">Sin personas configuradas.</div>';
       } else {
@@ -20892,10 +20918,10 @@
           if (comIdx >= 0) state.tabsConfig.splice(comIdx + 1, 0, newTab);
           else state.tabsConfig.push(newTab);
         }
-        const cfgIdx = state.tabsConfig.findIndex(function(t) { return t && t.id === 'tab-config'; });
-        if (cfgIdx >= 0 && cfgIdx !== state.tabsConfig.length - 1) {
-          state.tabsConfig.push(state.tabsConfig.splice(cfgIdx, 1)[0]);
-        }
+        ['tab-historial', 'tab-config'].forEach(function(tid) {
+          const ti = state.tabsConfig.findIndex(function(t) { return t && t.id === tid; });
+          if (ti >= 0) state.tabsConfig.push(state.tabsConfig.splice(ti, 1)[0]);
+        });
       }
 
       function applyAppProfileToUI() {
