@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.38" />
-  <meta name="app-notes" content="Alpha 38: Aislamiento de Ahorros en Flujo de Caja y Saldo Neto cuando el modulo Ahorros esta desactivado." />
+  <meta name="app-build" content="2.6.0-alpha.43" />
+  <meta name="app-notes" content="Alpha 43: Desgloses de Flujo de Caja filtrados solo a los meses visibles (3 meses en vista movil)." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -3203,10 +3203,7 @@
                 <label for="loanDiaVenc" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Día de Vencimiento</label>
                 <input type="number" id="loanDiaVenc" min="1" max="31" value="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
               </div>
-              <div>
-                <label for="loanCategoria" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Categoría en Historial</label>
-                <select id="loanCategoria" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white"></select>
-              </div>
+              <input type="hidden" id="loanCategoria" value="Crédito / Préstamo" />
             </div>
             <button type="submit" class="w-full py-2.5 rounded-xl bg-[#1B365D] hover:bg-slate-800 text-white text-sm font-bold transition shadow-sm">Guardar Crédito</button>
           </form>
@@ -6243,6 +6240,7 @@
         gf: 0,
         sup: 0,
         puntual: 0,
+        creditos: 0,
         especial_no_reemb: 0,
         cashback: 0,
         abono_puntual: 0,
@@ -6333,7 +6331,8 @@
             cuotas: m.texto_cuotas,
             monto: monto
           });
-          if (grupo === 'Gastos Fijos') b.gf += monto;
+          if (grupo === 'Créditos' || cat === 'Crédito / Préstamo' || m.pago_subtipo === 'CREDITO_PRESTAMO') b.creditos = (b.creditos || 0) + monto;
+          else if (grupo === 'Gastos Fijos') b.gf += monto;
           else if (grupo === 'Supermercado') b.sup += monto;
           else if (grupo === 'Puntual') b.puntual += monto;
           else if (grupo === 'Especial' && String(m.estado_reembolso) === 'No aplica') {
@@ -8925,9 +8924,11 @@
       const devPersonales = _hasPersModCF ? Number(b.personal_dev_total || 0) : 0;
       const totalIngresos = sueldoMes + cashbackYReemb + devPersonales;
 
+      const _hasLoansModCF = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.loans === false);
       const egGf = Number(b.gf || 0);
       const egSup = Number(b.sup || 0);
       const egPuntual = Number(b.puntual || 0);
+      const egCreditos = _hasLoansModCF ? Number(b.creditos || 0) : 0;
       const egComprasPersonales = _hasPersModCF ? Number(b.personal_gasto_total || 0) : 0;
 
       // Calcular categorías de la distribución de sueldo que están marcadas con "Va en Flujo de Caja (Egreso)" (como Pago G. Pers.)
@@ -8950,7 +8951,7 @@
         }
       });
 
-      const gastosRealesMes = egGf + egSup + egPuntual + egComprasPersonales;
+      const gastosRealesMes = egGf + egSup + egPuntual + egCreditos + egComprasPersonales;
       const totalEgresos = gastosRealesMes + totalDistEgresos;
 
       const _hasSavModCF = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.savings === false);
@@ -8966,6 +8967,7 @@
         egGf: egGf,
         egSup: egSup,
         egPuntual: egPuntual,
+        egCreditos: egCreditos,
         egComprasPersonales: egComprasPersonales,
         distEgresosMap: distEgresosMap,
         totalDistEgresos: totalDistEgresos,
@@ -9077,47 +9079,150 @@
         const _hasDistCF = !(_profCF.modules && _profCF.modules.distributor === false) && _hasPersModCF;
         const _hasSavCF = !(_profCF.modules && _profCF.modules.savings === false);
         const _isPersCF = !_hasPersModCF;
+        // Precalcular mapas de desglose de 2do nivel por mes del año activo (Categorías GF, Créditos, Personas, Ahorros)
+        const _gfCatNamesSet = {};
+        const _supItemsSet = {};
+        const _puntItemsSet = {};
+        const _loanNamesSet = {};
+        const _savNamesSet = {};
+        const _persNamesSet = {};
+        const _cfMonthBreakdowns = {};
+        cfCols.forEach(function(col) {
+          const mk = col.k;
+          const mb = byMonth[mk] || createEmptyMonthBucket(mk);
+          const bd = {
+            extra: Number(mb.otros_ingresos || 0),
+            reemb: Number(mb.devolucion_familiar || 0),
+            cashback: Number(mb.cashback || 0),
+            gfCats: {},
+            supItems: {},
+            puntItems: {},
+            loans: {},
+            savCats: {},
+            persGasto: {},
+            persDev: {}
+          };
+          Object.keys(mb.cats || {}).forEach(function(cn) {
+            if (cn === 'Reembolso' || cn === 'Crédito / Préstamo') return;
+            if (resolveBudgetGroupClient('Gasto', cn) === 'Gastos Fijos' && Number(mb.cats[cn] || 0) > 0) {
+              bd.gfCats[cn] = Number(mb.cats[cn] || 0);
+              _gfCatNamesSet[cn] = true;
+            }
+          });
+          Object.keys(mb.byPerson || {}).forEach(function(pn) {
+            if (!pn || String(pn).trim().toLowerCase() === 'especial') return;
+            const pd = mb.byPerson[pn] || {};
+            if (Number(pd.gasto || 0) > 0 || Number(pd.dev || 0) > 0) {
+              bd.persGasto[pn] = Number(pd.gasto || 0);
+              bd.persDev[pn] = Number(pd.dev || 0);
+              _persNamesSet[pn] = true;
+            }
+          });
+          _cfMonthBreakdowns[mk] = bd;
+        });
+        (state.movimientos || []).forEach(function(m) {
+          if (!m) return;
+          const mk = String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) + '-01';
+          const bd = _cfMonthBreakdowns[mk];
+          if (!bd) return;
+          const tipo = String(m.tipo_movimiento || '');
+          const cat = String(m.categoria || '');
+          const grp = String(m.grupo_presupuesto || '');
+          const amt = Number(m.monto || 0);
+          if (tipo === 'Gasto' && (grp === 'Créditos' || cat === 'Crédito / Préstamo' || m.pago_subtipo === 'CREDITO_PRESTAMO')) {
+            const lName = String(m.pago_destino || m.detalle || 'Crédito').replace(/^Pago\s+/i, '').trim() || 'Crédito';
+            bd.loans[lName] = (bd.loans[lName] || 0) + Math.abs(amt);
+            _loanNamesSet[lName] = true;
+          } else if (tipo === 'Gasto' && grp === 'Supermercado') {
+            const sMerc = String(m.detalle || cat || 'Alimentación').split(' — ')[0].trim() || 'Alimentación';
+            bd.supItems[sMerc] = (bd.supItems[sMerc] || 0) + Math.abs(amt);
+            _supItemsSet[sMerc] = true;
+          } else if (tipo === 'Gasto' && grp === 'Puntual') {
+            const pLbl = String(m.detalle || cat || 'Gasto puntual').split(' — ')[0].trim() || 'Gasto puntual';
+            bd.puntItems[pLbl] = (bd.puntItems[pLbl] || 0) + Math.abs(amt);
+            _puntItemsSet[pLbl] = true;
+          } else if (tipo === 'Ahorro' || grp === 'Ahorro' || cat === 'Ahorro' || cat === 'AHORRO_CUENTA') {
+            const sName = (typeof resolveSavingsCategoryForMov === 'function') ? resolveSavingsCategoryForMov(m) : (cat || 'Ahorro');
+            bd.savCats[sName] = (bd.savCats[sName] || 0) + amt;
+            _savNamesSet[sName] = true;
+          }
+        });
+
+        const _gfCatList = Object.keys(_gfCatNamesSet).sort();
+        const _supItemList = Object.keys(_supItemsSet).sort();
+        const _puntItemList = Object.keys(_puntItemsSet).sort();
+        const _loanNameList = Object.keys(_loanNamesSet).sort();
+        const _savNameList = Object.keys(_savNamesSet).sort();
+        const _persNameList = Object.keys(_persNamesSet).sort();
+        const _hasLoansCF = !(_profCF.modules && _profCF.modules.loans === false);
+
         const cfRowsDef = [
           { title: 'Ingresos', field: 'totalIngresos', bold: true, bg: 'bg-emerald-50/70 row-bg-emerald-50', groupKey: 'cf_ing' },
           { title: 'Sueldo', field: 'sueldoMes', bold: false, parentGroup: 'cf_ing' },
-          { title: 'Ingresos / Reemb.', field: 'cashbackYReemb', bold: false, parentGroup: 'cf_ing' }
+          { title: 'Ingresos / Reemb.', field: 'cashbackYReemb', bold: false, parentGroup: 'cf_ing', groupKey: 'cf_ing_otros' },
+          { title: 'Ingreso (Extra / Otros)', bold: false, grandParentGroup: 'cf_ing', parentGroup: 'cf_ing_otros', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].extra) || 0; } },
+          { title: 'Reembolso', bold: false, grandParentGroup: 'cf_ing', parentGroup: 'cf_ing_otros', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].reemb) || 0; } },
+          { title: 'Cashback', bold: false, grandParentGroup: 'cf_ing', parentGroup: 'cf_ing_otros', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].cashback) || 0; } }
         ].concat(_isPersCF ? [] : [
-          { title: 'Devoluciones', field: 'devPersonales', bold: false, parentGroup: 'cf_ing' }
-        ]).concat([
+          { title: 'Devoluciones', field: 'devPersonales', bold: false, parentGroup: 'cf_ing', groupKey: _persNameList.length ? 'cf_ing_dev' : '' }
+        ].concat(_persNameList.map(function(pn) {
+          return { title: pn, bold: false, grandParentGroup: 'cf_ing', parentGroup: 'cf_ing_dev', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].persDev[pn]) || 0; } };
+        }))).concat([
           { title: 'Egresos', field: 'totalEgresos', invert: true, bold: true, bg: 'bg-rose-50/70 row-bg-rose-50', groupKey: 'cf_egr' },
-          { title: 'Gastos Fijos', field: 'egGf', invert: true, bold: false, parentGroup: 'cf_egr' },
-          { title: 'Alimentación', field: 'egSup', invert: true, bold: false, parentGroup: 'cf_egr' },
-          { title: 'Gasto Puntual', field: 'egPuntual', invert: true, bold: false, parentGroup: 'cf_egr' }
-        ]).concat(_hasDistCF ? distChildRows : []).concat(_isPersCF ? [] : [
-          { title: 'Compras Pers.', field: 'egComprasPersonales', invert: true, bold: false, parentGroup: 'cf_egr' }
-        ]).concat(_hasSavCF ? [
-          { title: 'Ahorros', field: 'ahorroEnBolsillos', bold: true, bg: 'bg-sky-50/70 row-bg-sky-50' }
-        ] : []).concat([
+          { title: 'Gastos Fijos', field: 'egGf', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _gfCatList.length ? 'cf_egr_gf' : '' }
+        ]).concat(_gfCatList.map(function(cn) {
+          return { title: cn, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_gf', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].gfCats[cn]) || 0; } };
+        })).concat([
+          { title: 'Alimentación', field: 'egSup', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _supItemList.length ? 'cf_egr_sup' : '' }
+        ]).concat(_supItemList.map(function(sm) {
+          return { title: sm, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_sup', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].supItems[sm]) || 0; } };
+        })).concat([
+          { title: 'Gasto Puntual', field: 'egPuntual', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _puntItemList.length ? 'cf_egr_punt' : '' }
+        ]).concat(_puntItemList.map(function(pm) {
+          return { title: pm, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_punt', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].puntItems[pm]) || 0; } };
+        })).concat(_hasLoansCF ? [
+          { title: 'Créditos', field: 'egCreditos', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _loanNameList.length ? 'cf_egr_cred' : '' }
+        ].concat(_loanNameList.map(function(ln) {
+          return { title: ln, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_cred', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].loans[ln]) || 0; } };
+        })) : []).concat(_hasDistCF ? distChildRows : []).concat(_isPersCF ? [] : [
+          { title: 'Compras Pers.', field: 'egComprasPersonales', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _persNameList.length ? 'cf_egr_pers' : '' }
+        ].concat(_persNameList.map(function(pn) {
+          return { title: pn, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_pers', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].persGasto[pn]) || 0; } };
+        }))).concat(_hasSavCF ? [
+          { title: 'Ahorros', field: 'ahorroEnBolsillos', bold: true, bg: 'bg-sky-50/70 row-bg-sky-50', groupKey: _savNameList.length ? 'cf_sav' : '' }
+        ].concat(_savNameList.map(function(sn) {
+          return { title: sn, bold: false, parentGroup: 'cf_sav', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].savCats[sn]) || 0; } };
+        })) : []).concat([
           { title: 'Saldo Neto', field: 'excedenteCajaSinApartar', bold: true, bg: 'bg-teal-100/80 row-bg-teal-100' },
           { title: 'Acumulado', field: 'saldoAcumulado', bold: true, bg: 'bg-indigo-50/90' }
         ]);
 
         cfBodyEl.innerHTML = cfRowsDef.filter(function(r) {
-          return !r.parentGroup || Boolean(expG[r.parentGroup]);
+          if (r.grandParentGroup && !expG[r.grandParentGroup]) return false;
+          if (r.parentGroup && !expG[r.parentGroup]) return false;
+          return true;
         }).map(function(r) {
           const isGroupHeader = Boolean(r.groupKey);
           const isOpen = isGroupHeader && Boolean(expG[r.groupKey]);
-          const trCls = (r.bg || '') + (r.bold ? ' font-bold' : '') + (isGroupHeader ? ' cursor-pointer' : '') + (r.parentGroup ? ' matrix-child-row' : '');
+          const isSubChild = Boolean(r.grandParentGroup);
+          const trCls = (r.bg || (isSubChild ? 'bg-slate-50/60' : '')) + (r.bold ? ' font-bold' : '') + (isGroupHeader ? ' cursor-pointer' : '') + (r.parentGroup ? ' matrix-child-row' : '');
           const cells = cfCols.map(function(c) {
             const isAct = (c.k === curM);
-            let v = r.distId
-              ? Number((c.cf.distEgresosMap && c.cf.distEgresosMap[r.distId]) || 0)
-              : Number(c.cf[r.field] || 0);
+            let v = (typeof r.getVal === 'function')
+              ? Number(r.getVal(c) || 0)
+              : (r.distId
+                  ? Number((c.cf.distEgresosMap && c.cf.distEgresosMap[r.distId]) || 0)
+                  : Number(c.cf[r.field] || 0));
             if (r.invert && v > 0) v = -v;
-            const colorCls = (r.bold && v < 0) ? 'text-rose-600' : (r.bold && v > 0 ? 'text-emerald-800' : 'text-slate-800');
+            const colorCls = (r.bold && v < 0) ? 'text-rose-600' : (r.bold && v > 0 ? 'text-emerald-800' : (isSubChild ? 'text-slate-600 text-[11px]' : 'text-slate-800'));
             const actBg = isAct ? ' bg-teal-50/50' : ' hover:bg-slate-100/70';
             return '<td data-select-month="' + c.k + '" class="budget-month-col p-2 text-right whitespace-nowrap cursor-pointer transition ' + colorCls + actBg + '">' + formatCLP(v) + '</td>';
           }).join('');
           const chevHtml = isGroupHeader
             ? '<span class="inline-block w-3.5 text-teal-800 font-bold mr-1">' + (isOpen ? '▼' : '▶') + '</span>'
-            : '';
+            : (isSubChild ? '<span class="inline-block w-3 text-slate-400 mr-1">↳</span>' : '');
           const tdAttr = isGroupHeader ? ' data-matrix-toggle="' + r.groupKey + '" title="Toca para desplegar/ocultar detalle"' : '';
-          const tdPad = r.parentGroup ? 'pl-4 text-slate-600' : 'text-slate-900';
+          const tdPad = isSubChild ? 'pl-8 text-[11px] text-slate-500' : (r.parentGroup ? 'pl-4 text-slate-700' : 'text-slate-900');
           return '<tr class="' + trCls + '"><td' + tdAttr + ' class="p-2 whitespace-nowrap ' + tdPad + (isGroupHeader ? ' cursor-pointer select-none' : '') + '">' + chevHtml + escapeHtml(r.title) + '</td>' + cells + '</tr>';
         }).join('');
       }
@@ -15260,14 +15365,14 @@
             : (isPagoTraspasoSel
                 ? 'Traspaso'
                 : (pagoLoanObj
-                    ? (pagoLoanObj.categoria || 'Gasto fijo')
+                    ? 'Crédito / Préstamo'
                     : (isSavingsMov ? (savPocketChosen || 'Ahorro') : ((isRefundMov || isIncomeTransfer) ? 'Ingreso' : rawItCat))));
           const esPers = finalCat === 'Gasto personal';
 
           it.persona = pTarget;
           it.tipo_movimiento = tipoMov;
           it.categoria = finalCat;
-          it.grupo_presupuesto = isPagoInternal ? 'Pago interno' : resolveBudgetGroupClient(tipoMov, finalCat);
+          it.grupo_presupuesto = isPagoInternal ? 'Pago interno' : (pagoLoanObj ? 'Créditos' : resolveBudgetGroupClient(tipoMov, finalCat));
           it.tipo_ingreso = tipoIng;
           it.pago_subtipo = isPagoTcSel ? 'TARJETA_CREDITO' : (isPagoTraspasoSel ? 'TRASPASO_CUENTA' : (pagoLoanObj ? 'CREDITO_PRESTAMO' : ''));
           it.pago_destino = isPagoInternal ? pagoDestName : (pagoLoanObj ? pagoLoanObj.nombre : '');
@@ -22390,8 +22495,10 @@
               mes_imputacion: fecha.slice(0, 7) + '-01',
               tipo_movimiento: 'Gasto',
               tipo_ingreso: 'No aplica',
-              categoria: loan.categoria || 'Gasto fijo',
-              grupo_presupuesto: resolveBudgetGroupClient('Gasto', loan.categoria || 'Gasto fijo'),
+              categoria: 'Crédito / Préstamo',
+            grupo_presupuesto: 'Créditos',
+            pago_subtipo: 'CREDITO_PRESTAMO',
+            pago_destino: loan.nombre,
               detalle: loan.nombre + ' — Cuota ' + nextNum + '/' + loan.total_cuotas,
               medio_pago: medio,
               tarjeta: tarjeta,
@@ -22971,7 +23078,7 @@
           }
         } else if (sub === 'CREDITO_PRESTAMO') {
           if (lblEl) lblEl.textContent = 'Crédito o Préstamo registrado';
-          if (hintEl) hintEl.textContent = 'Se registra como cuota pagada en Créditos, descuenta tu saldo real y entra como Gasto Fijo del mes.';
+          if (hintEl) hintEl.textContent = 'Se registra como cuota pagada en Créditos, descuenta tu saldo real y entra en la fila Créditos del Flujo de Caja (sin consumir Gastos Fijos).';
           const loans = Array.isArray(state.loans) ? state.loans : [];
           if (!loans.length) {
             destEl.innerHTML = '<option value="">Sin créditos registrados (agrégalos en Créditos)</option>';
@@ -23017,7 +23124,6 @@
           const loan = (state.loans || []).find(function(l) { return l && l.id === destVal; });
           if (!loan) { showToast('Crédito no encontrado.', '!'); return; }
           const movId = generateNextMovId();
-          const cat = loan.categoria || 'Gasto fijo';
           const det = 'Pago ' + loan.nombre + (nota ? (' — ' + nota) : '');
           state.movimientos.unshift({
             id_movimiento: movId,
@@ -23027,8 +23133,8 @@
             mes_imputacion: mesImp,
             tipo_movimiento: 'Gasto',
             tipo_ingreso: 'No aplica',
-            categoria: cat,
-            grupo_presupuesto: resolveBudgetGroupClient('Gasto', cat),
+            categoria: 'Crédito / Préstamo',
+            grupo_presupuesto: 'Créditos',
             detalle: det,
             medio_pago: medioPago,
             tarjeta: cuentaOrigen,
