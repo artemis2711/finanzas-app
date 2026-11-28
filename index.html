@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.44" />
-  <meta name="app-notes" content="Alpha 44: Grilla simetrica 2x2 en Balance Mensual movil para que Gastos Personales y su selector Adeudado/Gastado quepan completos." />
+  <meta name="app-build" content="2.6.0-alpha.45" />
+  <meta name="app-notes" content="Alpha 45: Selector Adeudado | Gastado alineado a la izquierda en la glosa Personales y flecha nivelada con las demas tarjetas." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -1605,15 +1605,13 @@
             </button>
 
             <div role="button" tabindex="0" id="homeKpiPersBtn" data-top-kpi-toggle="PERS" class="cursor-pointer select-none text-left p-2.5 rounded-2xl bg-amber-50/80 hover:bg-amber-100/70 border border-amber-200/80 transition">
-              <div class="flex items-center justify-between gap-1 flex-wrap">
-                <span class="text-[10px] font-bold uppercase text-amber-800">Personales</span>
-                <span class="inline-flex items-center gap-1 shrink-0 ml-auto">
-                  <span id="homePersModeSwitch" class="hidden inline-flex items-center rounded-md bg-amber-200/70 p-0.5 border border-amber-300/80 text-[8.5px] sm:text-[9.5px] font-bold">
-                    <button type="button" id="homePersModeOptAdeudado" data-set-home-pers-mode="ADEUDADO" class="px-1 sm:px-1.5 py-0.5 rounded transition cursor-pointer bg-amber-900 text-white">Adeudado</button>
-                    <button type="button" id="homePersModeOptGastado" data-set-home-pers-mode="GASTADO" class="px-1 sm:px-1.5 py-0.5 rounded transition cursor-pointer text-amber-900 hover:bg-amber-200">Gastado</button>
-                  </span>
-                  <span id="homePersChevron" class="text-[9px] font-bold text-amber-700 shrink-0">▶</span>
-                </span>
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase text-amber-800 truncate">Personales</span>
+                <span id="homePersChevron" class="text-[9px] font-bold text-amber-700 shrink-0">▶</span>
+              </div>
+              <div id="homePersModeSwitch" class="hidden inline-flex items-center rounded-md bg-amber-200/70 p-0.5 border border-amber-300/80 text-[9px] font-bold mt-1">
+                <button type="button" id="homePersModeOptAdeudado" data-set-home-pers-mode="ADEUDADO" class="px-1.5 py-0.5 rounded transition cursor-pointer bg-amber-900 text-white">Adeudado</button>
+                <button type="button" id="homePersModeOptGastado" data-set-home-pers-mode="GASTADO" class="px-1.5 py-0.5 rounded transition cursor-pointer text-amber-900 hover:bg-amber-200">Gastado</button>
               </div>
               <div id="homePersonalesTotal" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
               <div id="homePersonalesDetail" class="text-[10px] font-semibold text-amber-800/90 truncate">Solo registro</div>
