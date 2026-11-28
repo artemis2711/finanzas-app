@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.24" />
-  <meta name="app-notes" content="Alpha 24: Depuracion contextual de opciones (oculta creditos, tarjetas, ahorro o devoluciones cuando no aplican) y limpieza de emoji en Historial." />
+  <meta name="app-build" content="2.6.0-alpha.26" />
+  <meta name="app-notes" content="Alpha 26: Opcion de Sueldo gestionada solo desde Distribuidor cuando el modulo esta activo." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -22976,12 +22976,14 @@
         if (kind === 'Ingreso') {
           const hasPers = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.personal === false) &&
             (state.personalPeople || []).some(function(p) { return p && p.nombre && String(p.nombre).trim().toLowerCase() !== 'especial'; });
-          const incOpts = [
-            { v: 'INGRESO_SUELDO', l: 'Sueldo' },
+          const hasDistMod = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.distributor === false);
+          const incOpts = [];
+          if (!hasDistMod) incOpts.push({ v: 'INGRESO_SUELDO', l: 'Sueldo' });
+          incOpts.push(
             { v: 'INGRESO_OTRO', l: 'Ingreso' },
             { v: 'REEMBOLSO_DEVOLUCION', l: 'Reembolso' },
             { v: 'REEMBOLSO_CASHBACK', l: 'Cashback' }
-          ];
+          );
           if (hasPers) incOpts.push({ v: 'INGRESO_TRANSFERENCIA', l: 'Devolución gasto personal' });
           return incOpts.map(function(o) {
             return '<option value="' + o.v + '"' + (curCat === o.v ? ' selected' : '') + '>' + o.l + '</option>';
@@ -23192,17 +23194,25 @@
           }
         }
 
-        // 4. Registro -> Fuente de Ingreso: ocultar Devolución gasto personal si no hay módulo personal o personas
-        const ingEl = document.getElementById('fTipoIngreso');
-        if (ingEl) {
+        // 4. Registro -> Fuente de Ingreso: ocultar Sueldo cuando Distribuidor está activo, y Devolución personal si no hay personas
+        const hasDistMod = !(state.appProfile && state.appProfile.modules && state.appProfile.modules.distributor === false);
+        ['fTipoIngreso', 'editTipoIngreso'].forEach(function(elId) {
+          const ingEl = document.getElementById(elId);
+          if (!ingEl) return;
           Array.from(ingEl.options || []).forEach(function(opt) {
+            if (opt.value === 'Sueldo') {
+              opt.hidden = hasDistMod;
+              opt.disabled = hasDistMod;
+            }
             if (opt.value === 'Devolución gasto personal') {
               opt.hidden = !hasRealPeople;
               opt.disabled = !hasRealPeople;
             }
           });
-          if (!hasRealPeople && ingEl.value === 'Devolución gasto personal') ingEl.value = 'Ingreso';
-        }
+          if ((hasDistMod && ingEl.value === 'Sueldo') || (!hasRealPeople && ingEl.value === 'Devolución gasto personal')) {
+            ingEl.value = 'Ingreso';
+          }
+        });
 
         // 5. Historial -> Filtro Tipo: ocultar opciones sin módulo ni registros históricos
         const htEl = document.getElementById('histTypeFilter');
