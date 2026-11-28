@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.16" />
-  <meta name="app-notes" content="Alpha 16: Formulario limpio en tipo Pago (oculta Comercio, Detalle y Crédito como origen)." />
+  <meta name="app-build" content="2.6.0-alpha.18" />
+  <meta name="app-notes" content="Alpha 18: Correccion de selector CSS en Registro -> Ahorro para mostrar el formulario replicado completo." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -1662,8 +1662,52 @@
               <input type="hidden" id="fTipoMov" value="Gasto" />
             </div>
 
+            <!-- Formulario replicado de Ahorro inline (sin cambiar de sección) -->
+            <div id="blockRegAhorroForm" class="hidden space-y-3 text-xs pt-1">
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="regSavKind" class="block font-semibold text-slate-600 uppercase mb-1">Operación</label>
+                  <select id="regSavKind" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 bg-white font-semibold text-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600">
+                    <option value="APORTE">➕ Aporte a Ahorro</option>
+                    <option value="RETIRO">➖ Retiro / Uso de Ahorro</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="regSavFecha" class="block font-semibold text-slate-600 uppercase mb-1">Fecha</label>
+                  <input type="date" id="regSavFecha" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-sky-600" />
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="regSavMonto" class="block font-semibold text-slate-600 uppercase mb-1">Monto ($ CLP)</label>
+                  <input type="number" id="regSavMonto" min="1" step="1" placeholder="Ej: 189000" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600" />
+                </div>
+                <div>
+                  <label for="regSavTarjeta" class="block font-semibold text-slate-600 uppercase mb-1">Cuenta / Dónde está</label>
+                  <select id="regSavTarjeta" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600"></select>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label for="regSavCategorySelect" class="block font-semibold text-slate-600 uppercase mb-1">Categoría de Ahorro</label>
+                  <select id="regSavCategorySelect" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white font-semibold text-slate-900 focus:outline-none focus:ring-2 focus:ring-sky-600"></select>
+                </div>
+                <div>
+                  <label for="regSavPersona" class="block font-semibold text-slate-600 uppercase mb-1">Quién lo aporta</label>
+                  <select id="regSavPersona" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-sky-600"></select>
+                </div>
+              </div>
+              <div>
+                <label for="regSavDetalle" class="block font-semibold text-slate-600 uppercase mb-1">Detalle / Nombre dentro de la categoría</label>
+                <input type="text" id="regSavDetalle" placeholder="Ej: Ahorro sueldo mes, Depósito extra, Regalo..." class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm font-semibold text-slate-800 bg-white focus:outline-none focus:ring-2 focus:ring-sky-600" />
+              </div>
+              <button type="button" id="btnRegSaveAhorro" class="w-full py-2.5 px-4 rounded-xl bg-sky-700 hover:bg-sky-800 text-white text-sm font-bold shadow transition">
+                🏦 Guardar Movimiento de Ahorro
+              </button>
+            </div>
+
             <!-- Fecha y Monto -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div id="regFechaMontoRow" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
               <div>
                 <label for="fFechaCompra" class="block text-xs font-semibold text-slate-600 uppercase mb-1" data-ui-key="lbl_fecha">Fecha</label>
                 <input type="date" id="fFechaCompra" required class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-teal-600" />
@@ -14049,18 +14093,7 @@
       document.querySelectorAll('.tipo-mov-btn').forEach(function(btn) {
         btn.addEventListener('click', function() {
           const t = btn.getAttribute('data-tipo');
-          if (t === 'Ahorro') {
-            switchTab('tab-ahorros');
-            setTimeout(function() {
-              const qForm = document.getElementById('quickSavingsForm');
-              if (qForm && typeof qForm.scrollIntoView === 'function') {
-                qForm.scrollIntoView({ behavior: 'smooth', block: 'center' });
-              }
-              const mInp = document.getElementById('savFormMonto');
-              if (mInp) { try { mInp.focus(); } catch (_e) {} }
-            }, 90);
-            return;
-          }
+
           document.getElementById('fTipoMov').value = t;
           document.querySelectorAll('.tipo-mov-btn').forEach(function(b) {
             b.classList.remove('pill-active');
@@ -20814,7 +20847,31 @@
         }
       }
       const ahOpWrap = document.getElementById('fAhorroOperacionWrap');
-      if (ahOpWrap) ahOpWrap.classList.toggle('hidden', !isAhorro);
+      if (ahOpWrap) ahOpWrap.classList.add('hidden');
+      const regAhForm = document.getElementById('blockRegAhorroForm');
+      const regFmRow = document.getElementById('regFechaMontoRow');
+      const blockGasto = document.getElementById('blockGastoFields');
+      const fPersonaEl = document.getElementById('fPersona'); const fPersonaBox = (fPersonaEl && fPersonaEl.closest) ? fPersonaEl.closest('.bg-slate-50') : null;
+      const manualSubmitBtn = document.querySelector('#manualForm button[type="submit"]');
+      const fMontoEl = document.getElementById('fMonto');
+      const fFechaEl = document.getElementById('fFechaCompra');
+
+      if (regAhForm) regAhForm.classList.toggle('hidden', !isAhorro);
+      const dupWarnEl = document.getElementById('manualDupWarning');
+      if (dupWarnEl && isAhorro) dupWarnEl.classList.add('hidden');
+      if (regFmRow) regFmRow.classList.toggle('hidden', isAhorro);
+      if (comWrap && comWrap.parentElement) {
+        comWrap.parentElement.classList.toggle('hidden', isPago || isAhorro);
+      }
+      if (blockGasto) blockGasto.classList.toggle('hidden', isAhorro);
+      if (fPersonaBox) fPersonaBox.classList.toggle('hidden', isAhorro || isPago);
+      if (manualSubmitBtn) manualSubmitBtn.classList.toggle('hidden', isAhorro);
+      if (fMontoEl) fMontoEl.required = !isAhorro;
+      if (fFechaEl) fFechaEl.required = !isAhorro;
+      if (isAhorro && typeof window.syncRegAhorroDropdowns === 'function') {
+        window.syncRegAhorroDropdowns();
+      }
+
       const calcPrev = document.getElementById('liveCalcPreview');
       if (calcPrev) calcPrev.classList.toggle('hidden', isAhorro || isPago);
 
@@ -22785,6 +22842,90 @@
             const mEl = document.getElementById('fMonto');
             if (mEl && est > 0) mEl.value = String(est);
           }
+        });
+      }
+
+
+      // === 5. FORMULARIO REPLICADO DE AHORRO INLINE EN REGISTRO ===
+      window.syncRegAhorroDropdowns = function() {
+        if (typeof renderSavingsSection === 'function') {
+          try { renderSavingsSection(state._lastAggregates || computeAggregates()); } catch (_e) {}
+        }
+        const pairs = [
+          ['savFormTarjeta', 'regSavTarjeta'],
+          ['savFormCategorySelect', 'regSavCategorySelect'],
+          ['savFormPersona', 'regSavPersona']
+        ];
+        pairs.forEach(function(p) {
+          const src = document.getElementById(p[0]);
+          const dst = document.getElementById(p[1]);
+          if (src && dst) {
+            const prev = dst.value;
+            dst.innerHTML = src.innerHTML;
+            if (prev && Array.from(dst.options).some(function(o) { return o.value === prev; })) {
+              dst.value = prev;
+            }
+          }
+        });
+        const fEl = document.getElementById('regSavFecha');
+        if (fEl && !fEl.value) fEl.value = getChileDateAndMonth().todayYMD;
+      };
+
+      const _btnRegSaveAh = document.getElementById('btnRegSaveAhorro');
+      if (_btnRegSaveAh) {
+        _btnRegSaveAh.addEventListener('click', function() {
+          const kind = document.getElementById('regSavKind') ? document.getElementById('regSavKind').value : 'APORTE';
+          const fecha = (document.getElementById('regSavFecha') && document.getElementById('regSavFecha').value) || getChileDateAndMonth().todayYMD;
+          const montoRaw = Math.round(Math.abs(Number((document.getElementById('regSavMonto') && document.getElementById('regSavMonto').value) || 0)));
+          if (montoRaw <= 0) { showToast('Ingresa un monto mayor a $0.', '⚠️'); return; }
+          const tarjeta = (document.getElementById('regSavTarjeta') && document.getElementById('regSavTarjeta').value) || 'Cuenta Ahorro / Banco';
+          const cardObj = (state.cards || []).find(function(c) { return c.nombre_tarjeta === tarjeta; });
+          const medio = cardObj ? cardObj.tipo_medio : 'Débito';
+          const savCats = (typeof getUserSavingsCategories === 'function') ? getUserSavingsCategories() : ['Ahorro Mensual'];
+          const catSelVal = (document.getElementById('regSavCategorySelect') && document.getElementById('regSavCategorySelect').value)
+            ? document.getElementById('regSavCategorySelect').value
+            : (savCats[0] || 'Ahorro Mensual');
+          const rawDetInput = (document.getElementById('regSavDetalle') ? document.getElementById('regSavDetalle').value : '').trim();
+          const detalle = rawDetInput || catSelVal;
+          const persona = (document.getElementById('regSavPersona') && document.getElementById('regSavPersona').value) || 'Presupuesto';
+          const isRet = (kind === 'RETIRO');
+
+          const newSavMov = {
+            id_movimiento: generateNextMovId(),
+            id_serie: 'SIN-SERIE',
+            fecha_registro: new Date().toISOString().slice(0, 19).replace('T', ' '),
+            fecha_compra: fecha,
+            mes_imputacion: fecha.slice(0, 7) + '-01',
+            tipo_movimiento: 'Ahorro',
+            medio_pago: medio,
+            tarjeta: tarjeta,
+            ciclo_facturacion: 'Sin tarjeta de crédito',
+            categoria: catSelVal,
+            grupo_presupuesto: 'Ahorro',
+            tipo_ingreso: isRet ? 'Retiro ahorro' : 'No aplica',
+            persona: persona,
+            monto: isRet ? -montoRaw : montoRaw,
+            flujo_familiar: 0,
+            detalle: detalle,
+            cuota_actual: 1,
+            cuotas_totales: 1,
+            texto_cuotas: 'Sin cuotas',
+            estado_reembolso: 'No aplica',
+            estado_registro: 'Confirmado',
+            origen: 'Manual',
+            updated_at_ms: Date.now()
+          };
+          if (typeof unmarkDeletedOnExplicitCreate === 'function') unmarkDeletedOnExplicitCreate(newSavMov);
+          state.movimientos.unshift(newSavMov);
+          saveAllStateInstant(true);
+          if (typeof persistSavingsMovementToGoogleSheets === 'function') persistSavingsMovementToGoogleSheets(newSavMov);
+          renderAccountLiquidityViews();
+          if (typeof renderAllViews === 'function') renderAllViews(true);
+
+          if (document.getElementById('regSavMonto')) document.getElementById('regSavMonto').value = '';
+          if (document.getElementById('regSavDetalle')) document.getElementById('regSavDetalle').value = '';
+          setActivePeriodUnified(fecha.slice(0, 7) + '-01');
+          showToast((isRet ? 'Retiro de ahorro' : 'Aporte de ahorro') + ' ("' + detalle + '") guardado en "' + catSelVal + '" por ' + formatCLP(montoRaw) + '.', '🏦');
         });
       }
 
