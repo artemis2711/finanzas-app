@@ -22127,15 +22127,32 @@
       }
 
       // === 2. SALDOS REALES POR CUENTA (LIQUIDEZ ACTUAL) ===
+      function getMovRecordTs(m) {
+        if (m && m.fecha_registro) {
+          const s = String(m.fecha_registro).trim();
+          const iso = s.indexOf('T') !== -1 ? s : (s.replace(' ', 'T') + 'Z');
+          const p = Date.parse(iso);
+          if (!isNaN(p)) return p;
+        }
+        if (m && Number(m.updated_at_ms) > 0) return Number(m.updated_at_ms);
+        return 0;
+      }
+
       function computeRealBalanceForAccount(accName) {
         const cfg = (state.accountBalances && state.accountBalances[accName]) ? state.accountBalances[accName] : null;
         if (!cfg || typeof cfg.saldo_base !== 'number') return null;
         const baseDate = String(cfg.fecha_cuadre || '2000-01-01').slice(0, 10);
+        const baseTs = Number(cfg.cuadre_ts || 0);
+        const baseLabel = cfg.hora_cuadre ? (baseDate + ' · ' + cfg.hora_cuadre) : baseDate;
         let bal = Number(cfg.saldo_base || 0);
         (state.movimientos || []).forEach(function(m) {
           if (!m) return;
           const mDate = String(m.fecha_compra || '').slice(0, 10);
           if (mDate < baseDate) return;
+          if (mDate === baseDate && baseTs > 0) {
+            const mTs = getMovRecordTs(m);
+            if (mTs <= baseTs) return;
+          }
           const isMatch = (accName === 'Efectivo')
             ? (m.medio_pago === 'Efectivo')
             : (m.tarjeta === accName && m.medio_pago !== 'Crédito');
@@ -22148,7 +22165,7 @@
             bal += isRet ? amt : -amt;
           }
         });
-        return { balance: Math.round(bal), fecha_cuadre: baseDate };
+        return { balance: Math.round(bal), fecha_cuadre: baseLabel };
       }
 
       function renderAccountLiquidityViews() {
@@ -22392,7 +22409,7 @@
               showToast('Seguimiento de saldo quitado para "' + acc + '".', 'ℹ️');
             } else {
               const numVal = Math.round(Number(trimmed.replace(/[^0-9-]/g, '') || 0));
-              state.accountBalances[acc] = { saldo_base: numVal, fecha_cuadre: getChileDateAndMonth().ymd };
+              state.accountBalances[acc] = { saldo_base: numVal, fecha_cuadre: getChileDateAndMonth().ymd, hora_cuadre: new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }), cuadre_ts: Date.now() };
               showToast('Saldo real de "' + acc + '" guardado: ' + formatCLP(numVal), '✓');
             }
             saveAllStateInstant(true);
@@ -22446,7 +22463,7 @@
               showToast('Seguimiento de saldo quitado para "' + acc + '".', 'ℹ️');
             } else {
               const numVal = Math.round(Number(trimmed.replace(/[^0-9-]/g, '') || 0));
-              state.accountBalances[acc] = { saldo_base: numVal, fecha_cuadre: getChileDateAndMonth().ymd };
+              state.accountBalances[acc] = { saldo_base: numVal, fecha_cuadre: getChileDateAndMonth().ymd, hora_cuadre: new Date().toLocaleTimeString('es-CL', { timeZone: 'America/Santiago', hour: '2-digit', minute: '2-digit', hour12: false }), cuadre_ts: Date.now() };
               showToast('Saldo real de "' + acc + '" guardado: ' + formatCLP(numVal), '✓');
             }
             saveAllStateInstant(true);
