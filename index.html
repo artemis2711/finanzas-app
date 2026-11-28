@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.31" />
-  <meta name="app-notes" content="Alpha 31: Correccion de botones Siguiente, Anterior y Omitir del tour guiado mediante delegacion de eventos." />
+  <meta name="app-build" content="2.6.0-alpha.32" />
+  <meta name="app-notes" content="Alpha 32: Ciclos de facturacion y dia de cierre en Inicio sincronizados exactamente con TC & Cuentas." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -19220,40 +19220,47 @@
       if (!creditCards.length) {
         cardsHost.innerHTML = '<div class="col-span-2 text-xs text-slate-400 py-3 text-center">No hay tarjetas de crédito configuradas.</div>';
       } else {
+        const _chileTodayYMD = (typeof getChileDateAndMonth === 'function') ? getChileDateAndMonth().todayYMD : monthKey;
+        const _activeYearPref = String(monthKey || _chileTodayYMD).slice(0, 4);
+        const _isCurrentRealMonth = String(monthKey || '').slice(0, 7) === String(_chileTodayYMD || '').slice(0, 7);
         cardsHost.innerHTML = creditCards.map(function(card) {
           const cName = String(card.nombre_tarjeta || 'Tarjeta');
-          const cDay = Number(card.dia_cierre || 20);
+          const cDay = Number(card.dia_cierre_ciclo || card.dia_cierre || 20);
+          const refDate = _isCurrentRealMonth
+            ? _chileTodayYMD
+            : (String(monthKey).slice(0, 8) + String(Math.min(28, Math.max(1, cDay))).padStart(2, '0'));
           let activeCycleLbl = 'Ciclo activo';
-          let cycleTotal = 0;
-          let cycleCount = 0;
           try {
-            if (typeof getBillingCycleForDate === 'function') {
-              const refDate = monthKey.slice(0, 8) + String(Math.min(28, Math.max(1, cDay))).padStart(2, '0');
-              activeCycleLbl = getBillingCycleForDate(refDate, cName) || activeCycleLbl;
+            if (typeof computeCycleClient === 'function') {
+              activeCycleLbl = computeCycleClient(refDate, 'Crédito', cName) || activeCycleLbl;
             }
           } catch (_e) {}
-          const cKey = cName + '||' + activeCycleLbl;
-          if (byCycle[cKey]) {
-            cycleTotal = Number(byCycle[cKey].total || 0);
-            cycleCount = Number(byCycle[cKey].count || 0);
+
+          let cycleMovs = [];
+          if (typeof filterMovementsForCardCycle === 'function' && activeCycleLbl && activeCycleLbl !== 'Ciclo activo') {
+            cycleMovs = filterMovementsForCardCycle(cName, activeCycleLbl, _activeYearPref, false, activeCycleLbl) || [];
           } else {
-            // Fallback: sumar gastos de esta tarjeta en el mes activo
-            (state.movimientos || []).forEach(function(m) {
-              if (!m || m.tarjeta !== cName || m.tipo_movimiento !== 'Gasto') return;
-              if (String(m.mes_imputacion || '').slice(0, 7) === monthKey.slice(0, 7)) {
-                cycleTotal += Math.abs(Number(m.monto || 0));
-                cycleCount++;
-              }
+            cycleMovs = (state.movimientos || []).filter(function(m) {
+              return m && m.tarjeta === cName && (m.tipo_movimiento === 'Gasto' || m.tipo_movimiento === 'Ingreso') && String(m.mes_imputacion || '').slice(0, 7) === String(monthKey).slice(0, 7);
             });
           }
-          const cardMovs = (state.movimientos || [])
-            .filter(function(m) {
-              if (!m || m.tarjeta !== cName || m.tipo_movimiento !== 'Gasto') return false;
-              if (activeCycleLbl && activeCycleLbl !== 'Ciclo activo' && m.ciclo_facturacion) {
-                return m.ciclo_facturacion === activeCycleLbl;
-              }
-              return String(m.mes_imputacion || '').slice(0, 7) === monthKey.slice(0, 7);
-            })
+
+          let cycleTotal = 0;
+          let cycleCount = 0;
+          cycleMovs.forEach(function(m) {
+            const amt = Math.abs(Number(m.monto || 0));
+            if (m.tipo_movimiento === 'Gasto') {
+              cycleTotal += amt;
+              cycleCount++;
+            } else if (m.tipo_movimiento === 'Ingreso') {
+              cycleTotal -= amt;
+            }
+          });
+          if (cycleTotal < 0) cycleTotal = 0;
+
+          const cardMovs = cycleMovs
+            .filter(function(m) { return m && m.tipo_movimiento === 'Gasto'; })
+            .slice()
             .sort(function(a, b2) {
               const fa = String(a.fecha_compra || '');
               const fb = String(b2.fecha_compra || '');
@@ -22839,7 +22846,7 @@
             destEl.innerHTML = '<option value="">Sin tarjetas de crédito registradas</option>';
           } else {
             destEl.innerHTML = ccs.map(function(c) {
-              return '<option value="' + escapeHtml(c.nombre_tarjeta) + '">' + escapeHtml(c.nombre_tarjeta) + ' (Cierre día ' + Number(c.dia_cierre || 20) + ')</option>';
+              return '<option value="' + escapeHtml(c.nombre_tarjeta) + '">' + escapeHtml(c.nombre_tarjeta) + ' (Cierre día ' + Number(c.dia_cierre_ciclo || c.dia_cierre || 20) + ')</option>';
             }).join('');
           }
         } else if (sub === 'CREDITO_PRESTAMO') {
