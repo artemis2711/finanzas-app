@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.26" />
-  <meta name="app-notes" content="Alpha 26: Opcion de Sueldo gestionada solo desde Distribuidor cuando el modulo esta activo." />
+  <meta name="app-build" content="2.6.0-alpha.31" />
+  <meta name="app-notes" content="Alpha 31: Correccion de botones Siguiente, Anterior y Omitir del tour guiado mediante delegacion de eventos." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -871,13 +871,15 @@
       body:not(.force-mobile-view) #homePcBudgetPill .text-\[10px\] {
         font-size: 0.7rem !important;
       }
-      body:not(.force-mobile-view) #homeKpiGfBtn,
-      body:not(.force-mobile-view) #homeKpiSupBtn,
-      body:not(.force-mobile-view) #homeBalanceCard .grid.grid-cols-3 > * {
+      body:not(.force-mobile-view) #homeBalanceKpiRow > * {
         padding: 0.65rem 0.9rem !important;
+      }
+      body:not(.force-mobile-view)[data-mod-personal="0"] #homeBalanceKpiRow {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       }
       body:not(.force-mobile-view) #homeGfConsumo,
       body:not(.force-mobile-view) #homeSupConsumo,
+      body:not(.force-mobile-view) #homeIngresosTotal,
       body:not(.force-mobile-view) #homePersonalesTotal {
         font-size: 1.15rem !important;
         line-height: 1.45rem !important;
@@ -1327,6 +1329,38 @@
       box-shadow: 0 0 0 2px rgba(10, 37, 88, 0.14);
     }
 
+  
+    /* === TOUR GUIADO INTERACTIVO POR SECCION (NO BLOQUEANTE) === */
+    #sectionTourBackdrop {
+      display: none !important;
+      pointer-events: none !important;
+    }
+    #sectionTourCard {
+      position: fixed;
+      z-index: 9510;
+      width: min(360px, calc(100vw - 24px));
+      right: 16px;
+      bottom: 84px;
+      background: #FFFFFF;
+      border-radius: 1rem;
+      border: 1px solid #CBD5E1;
+      box-shadow: 0 14px 36px rgba(10, 37, 88, 0.18), 0 2px 8px rgba(15, 23, 42, 0.08);
+      padding: 1rem 1.1rem;
+    }
+    @media (min-width: 768px) {
+      body:not(.force-mobile-view) #sectionTourCard {
+        bottom: 20px;
+        right: 20px;
+      }
+    }
+    .tour-highlight-target {
+      outline: 2.5px solid #0A2558 !important;
+      outline-offset: 3px !important;
+      box-shadow: 0 0 0 6px rgba(10, 37, 88, 0.14) !important;
+      border-radius: 1rem !important;
+      transition: box-shadow 0.2s ease !important;
+    }
+
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1541,7 +1575,7 @@
           </div>
 
           <!-- Grid 3 KPIs esenciales: Gastos Fijos (desplegable), Supermercado (desplegable) y Gastos Personales -->
-          <div id="homeBalanceKpiRow" class="grid grid-cols-3 gap-2 pt-1">
+          <div id="homeBalanceKpiRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
             <button type="button" id="homeKpiGfBtn" data-top-kpi-toggle="GF" class="text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition active:scale-95">
               <div class="flex items-center justify-between gap-1">
  <span class="text-[10px] font-bold uppercase text-slate-500 truncate">Gastos Fijos</span>
@@ -1559,6 +1593,15 @@
  <div id="homeSupConsumo" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
  <div id="homeSupDiff" class="text-[10px] font-semibold text-emerald-700 truncate">Disp: $0</div>
  </button>
+
+            <button type="button" id="homeKpiIngBtn" data-top-kpi-toggle="ING" class="text-left p-2.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/60 border border-emerald-200/80 transition active:scale-95">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase text-emerald-800 truncate">Ingresos</span>
+                <span id="homeIngChevron" class="text-[9px] font-bold text-emerald-700 shrink-0">▶</span>
+              </div>
+              <div id="homeIngresosTotal" class="text-xs sm:text-sm font-extrabold text-emerald-800 mt-0.5 truncate">$0</div>
+              <div id="homeIngresosDetail" class="text-[10px] font-semibold text-emerald-700/90 truncate">Extra · Reemb · Cashback</div>
+            </button>
 
             <button type="button" id="homeKpiPersBtn" data-home-go="tab-deudas" class="text-left p-2.5 rounded-2xl bg-amber-50/80 hover:bg-amber-100/70 border border-amber-200/80 transition active:scale-95">
               <div class="text-[10px] font-bold uppercase text-amber-800 truncate">Personales</div>
@@ -3870,6 +3913,7 @@
         <button type="button" id="btnDrawerOpenOnboarding" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-900 text-xs font-semibold transition">
           <span>Asistente de configuración inicial</span>
  </button>
+            <button type="button" id="btnResetSectionTours" class="w-full mt-1.5 flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold border border-slate-200 transition">Ver guías por sección nuevamente</button>
         <button type="button" id="btnDrawerRestoreTips" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-900 text-xs font-semibold transition">
           <span>Mostrar guías por sección</span>
  </button>
@@ -6405,7 +6449,7 @@
         b.diff_gf = b.pres_gf - b.gf;
         b.diff_sup = b.pres_sup - b.sup;
         b.diff_mes = b.diff_gf + b.diff_sup - b.puntual;
-        b.ingresos_mes = b.devolucion_familiar + b.cashback;
+        b.ingresos_mes = (b.devolucion_familiar || 0) + (b.cashback || 0) + (b.otros_ingresos || 0);
         b.saldo_mes = b.ingresos_mes + b.diff_mes;
 
         b.personal_gasto_total = 0;
@@ -6534,10 +6578,12 @@
       const panel = (state.activeTab === 'tab-inicio' || !isDesktopWideMode()) ? (document.getElementById('homeKpiDrilldownPanel') || document.getElementById('topKpiDrilldownPanel')) : (document.getElementById('topKpiDrilldownPanel') || document.getElementById('homeKpiDrilldownPanel'));
       const gfBtn = document.getElementById('homeKpiGfBtn');
       const supBtn = document.getElementById('homeKpiSupBtn');
+      const ingBtn = document.getElementById('homeKpiIngBtn');
       const gfChev = document.getElementById('homeGfChevron');
       const supChev = document.getElementById('homeSupChevron');
+      const ingChev = document.getElementById('homeIngChevron');
 
-      const mode = state.activeTopKpiDrilldown; // 'GF' | 'SUP' | null
+      const mode = state.activeTopKpiDrilldown; // 'GF' | 'SUP' | 'ING' | null
 
       if (gfBtn) {
         gfBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
@@ -6547,8 +6593,13 @@
         supBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
           (mode === 'SUP' ? 'bg-teal-50/90 border-teal-500 ring-2 ring-teal-500/25 shadow-sm' : 'bg-slate-50 hover:bg-teal-50/60 border-slate-200/80');
       }
+      if (ingBtn) {
+        ingBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
+          (mode === 'ING' ? 'bg-emerald-100/80 border-emerald-500 ring-2 ring-emerald-500/25 shadow-sm' : 'bg-emerald-50/70 hover:bg-emerald-100/60 border-emerald-200/80');
+      }
       if (gfChev) gfChev.textContent = mode === 'GF' ? '▼' : '▶';
       if (supChev) supChev.textContent = mode === 'SUP' ? '▼' : '▶';
+      if (ingChev) ingChev.textContent = mode === 'ING' ? '▼' : '▶';
 
       const showDrillGuide = !isDrilldownGuideDismissed();
 
@@ -6561,6 +6612,52 @@
 
       panel.classList.remove('hidden');
       const monthLabel = String(curM || '').slice(0, 7);
+
+      if (mode === 'ING') {
+        const curYM = String(curM || '').slice(0, 7);
+        const ingMovs = (state.movimientos || []).filter(function(m) {
+          if (!m || m.tipo_movimiento !== 'Ingreso') return false;
+          if (String(m.mes_imputacion || '').slice(0, 7) !== curYM) return false;
+          const ti = String(m.tipo_ingreso || '');
+          return ti !== 'Sueldo' && ti !== 'Devolución gasto personal';
+        }).sort(function(a, b2) {
+          return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || ''));
+        });
+
+        const totExtra = Number(b.otros_ingresos || 0);
+        const totReemb = Number(b.devolucion_familiar || 0);
+        const totCash = Number(b.cashback || 0);
+        const totIng = Number(b.ingresos_mes || 0);
+
+        const summaryHtml =
+          '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">' +
+            '<div class="text-xs font-extrabold text-slate-800">Detalle de Ingresos (' + escapeHtml(curYM) + ')</div>' +
+            '<div class="flex flex-wrap items-center gap-2 text-[11px] font-semibold">' +
+              '<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">Extra: ' + formatCLP(totExtra) + '</span>' +
+              '<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">Reembolso: ' + formatCLP(totReemb) + '</span>' +
+              '<span class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-700">Cashback: ' + formatCLP(totCash) + '</span>' +
+              '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold">Total: +' + formatCLP(totIng) + '</span>' +
+            '</div>' +
+          '</div>';
+
+        const listHtml = !ingMovs.length
+          ? '<div class="text-xs text-slate-500 py-2 text-center">No hay ingresos extra, reembolsos ni cashback registrados en este mes.</div>'
+          : '<div class="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200/80 px-3 py-1">' +
+              ingMovs.map(function(m) {
+                const subLbl = String(m.tipo_ingreso || 'Ingreso') + (m.tarjeta && m.tarjeta !== 'No aplica' ? (' · ' + m.tarjeta) : '');
+                return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
+                  '<div class="min-w-0">' +
+                    '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || m.tipo_ingreso || 'Ingreso') + '</div>' +
+                    '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(String(m.fecha_compra || '').slice(0, 10)) + ' · ' + escapeHtml(subLbl) + '</div>' +
+                  '</div>' +
+                  '<div class="font-extrabold text-emerald-700 shrink-0">+' + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
+                '</div>';
+              }).join('') +
+            '</div>';
+
+        panel.innerHTML = summaryHtml + listHtml;
+        return;
+      }
 
       if (mode === 'GF') {
         const catsMap = b.cats || {};
@@ -7931,6 +8028,7 @@
         { title: 'Gasto Puntual', field: 'puntual', invert: true, bold: false },
         { title: 'Diferencias Mes', field: 'diff_mes', bold: true, bg: 'bg-slate-100 row-bg-slate-100' },
         { title: 'Ingresos Mes', field: 'ingresos_mes', bold: true, bg: 'bg-slate-50 row-bg-slate-50', groupKey: 'bm_ing' },
+        { title: '↳ Ingreso (Extra / Otros)', field: 'otros_ingresos', bold: false, parentGroup: 'bm_ing' },
         { title: '↳ Reembolso', field: 'devolucion_familiar', bold: false, parentGroup: 'bm_ing' },
         { title: '↳ Cashback', field: 'cashback', bold: false, parentGroup: 'bm_ing' },
         { title: state.uiTexts.kpi_saldo_title || 'Saldo', field: 'saldo_mes', bold: true, bg: 'bg-emerald-50 row-bg-emerald-50' }
@@ -9790,6 +9888,7 @@
       document.body.classList.toggle('on-home-tab', targetTabId === 'tab-inicio');
       document.body.classList.toggle('on-config-tab', targetTabId === 'tab-config');
       renderNavigationBars();
+      setTimeout(function() { if (typeof window.maybeStartSectionTour === 'function') window.maybeStartSectionTour(targetTabId, false); }, 220);
     }
 
 
@@ -18926,6 +19025,21 @@
         }
       }
 
+      // Ingresos del Mes (Extra / Otros + Reembolso + Cashback)
+      const ingMesTot = Number(b.ingresos_mes || 0);
+      const hIngEl = document.getElementById('homeIngresosTotal');
+      if (hIngEl) {
+        hIngEl.textContent = masked ? '$•••••' : ((ingMesTot > 0 ? '+' : '') + formatCLP(ingMesTot));
+      }
+      const hIngDet = document.getElementById('homeIngresosDetail');
+      if (hIngDet) {
+        const ingParts = [];
+        if (Number(b.otros_ingresos || 0) > 0) ingParts.push('Extra: ' + (masked ? '$•••' : formatCLP(b.otros_ingresos)));
+        if (Number(b.devolucion_familiar || 0) > 0) ingParts.push('Reemb: ' + (masked ? '$•••' : formatCLP(b.devolucion_familiar)));
+        if (Number(b.cashback || 0) > 0) ingParts.push('Cashback: ' + (masked ? '$•••' : formatCLP(b.cashback)));
+        hIngDet.textContent = ingParts.length ? ingParts.join(' · ') : 'Extra · Reemb · Cashback';
+      }
+
       // Gastos Personales
       const visiblePeople = (state.personalPeople || []).filter(function(p) { return p.mostrar_en_seccion !== false; });
       let totalPersPend = 0;
@@ -23229,7 +23343,220 @@
         }
       };
 
+
+      // === 7. TOUR GUIADO INTERACTIVO POR SECCION (PRIMERA VISITA) ===
+      const TOUR_STORAGE_KEY = 'ff_section_tours_seen_v1';
+      const SECTION_TOURS = {
+        'tab-inicio': [
+          { sel: '#homeBalanceCard', title: 'Tu Balance Mensual', desc: 'Aquí ves tu Saldo Disponible del mes. Toca Gastos Fijos, Alimentación o Ingresos para desplegar su detalle.' },
+          { sel: '#homeBalanceMobileRegBtn', title: 'Registra en segundos', desc: 'Usa Registrar para ingresar un movimiento manual o Autoregistro para importar cartolas y boletas.' },
+          { sel: '#homeLiquiditySection', title: 'Saldos reales y ahorros', desc: 'Más abajo ves tus saldos reales en débito/efectivo, ahorros y próximos pagos del mes.' }
+        ],
+        'tab-registro': [
+          { sel: '.tipo-mov-btn[data-tipo="Gasto"]', title: 'Elige el tipo de movimiento', desc: 'Selecciona si vas a registrar un Gasto, Ingreso, Ahorro o un Pago (de tarjeta de crédito, crédito o traspaso).' },
+          { sel: '#fMedioPago', title: 'Medio de pago y cuenta', desc: 'Si eliges Crédito, se asigna al ciclo de tu tarjeta; si eliges Débito, Transferencia o Efectivo, actualiza tu saldo real.' }
+        ],
+        'tab-importar': [
+          { sel: '#tab-importar', title: 'Importa sin claves bancarias', desc: 'Sube el PDF, captura o texto de tu cartola o boleta. También puedes activar Lectura con IA si lo necesitas.' },
+          { sel: '#reviewContainer', title: 'Revisa antes de guardar', desc: 'En cada movimiento detectado puedes elegir Tipo (Gasto, Pago, Ahorro o Ingreso) y su categoría o destino antes de aprobar.' }
+        ],
+        'tab-presupuesto': [
+          { sel: '#subsec-pres-matrix', title: 'Presupuesto mes a mes', desc: 'Toca Gastos Fijos, Alimentación o Ingresos Mes para expandir el detalle y comparar tu presupuesto contra el consumo real.' },
+          { sel: '#cashFlowActiveMonthCards', title: 'Flujo de caja del mes', desc: 'Resume cuánto ingresó, cuánto salió, cuánto ahorraste y el saldo neto del período.' }
+        ],
+        'tab-tarjetas': [
+          { sel: '#grid-tab-tarjetas', title: 'Tarjetas de crédito por ciclo', desc: 'Aquí ves cuánto debes pagar en el ciclo activo de cada tarjeta según su día de cierre.' },
+          { sel: '#tarjetasLiquidityCard', title: 'Saldos reales por cuenta', desc: 'Ingresa cuánto dinero tienes hoy en cada cuenta de débito o efectivo y la app actualizará el saldo con tus movimientos posteriores.' }
+        ],
+        'tab-ahorros': [
+          { sel: '#tab-ahorros', title: 'Tus metas y fondo acumulado', desc: 'Controla cuánto llevas ahorrado en total, el aporte mensual y el avance de cada cuenta de ahorro.' },
+          { sel: '#quickSavingsForm', title: 'Registra aportes o retiros', desc: 'Usa este formulario para sumar aportes o registrar retiros de tus ahorros.' }
+        ],
+        'tab-recurrentes': [
+          { sel: '#tab-recurrentes', title: 'Pagos recurrentes y suscripciones', desc: 'Agrega tus cuentas fijas mensuales (arriendo, luz, streaming) y confírmalas en un toque cuando las pagues.' }
+        ],
+        'tab-comunes': [
+          { sel: '#tab-comunes', title: 'Gastos comunes en pareja', desc: 'Divide automáticamente los gastos marcados como comunes (proporcional al sueldo o 50/50) y calcula quién debe transferir a quién.' }
+        ],
+        'tab-creditos': [
+          { sel: '#tab-creditos', title: 'Créditos y préstamos', desc: 'Registra préstamos en CLP o UF y lleva el control de cuotas pagadas, pendientes y el registro mensual.' }
+        ],
+        'tab-deudas': [
+          { sel: '#tab-deudas', title: 'Gastos personales', desc: 'Separa compras personales por integrante y controla fácilmente devoluciones o saldos pendientes.' }
+        ],
+        'tab-analisis': [
+          { sel: '#tab-analisis', title: 'Análisis financiero', desc: 'Explora la evolución de tus gastos por categoría, comparativas mensuales y tendencias del año.' }
+        ],
+        'tab-distribuidor': [
+          { sel: '#tab-distribuidor', title: 'Distribuidor de sueldo', desc: 'Ingresa el sueldo del mes y repártelo en porcentajes o montos fijos hacia presupuesto, ahorro y gastos personales.' }
+        ],
+        'tab-historial': [
+          { sel: '#histSearchInput', title: 'Busca, filtra y exporta', desc: 'Filtra por mes, tipo, categoría o tarjeta, edita cualquier movimiento o descarga tu historial en Excel y CSV.' }
+        ],
+        'tab-config': [
+          { sel: '#tab-config', title: 'Personaliza tu app', desc: 'Activa o desactiva módulos, administra tus tarjetas, categorías e integrantes, y sincroniza tu cuenta.' }
+        ]
+      };
+
+      let _tourState = { tabId: null, steps: [], idx: 0, hlEl: null };
+
+      function getSeenToursMap() {
+        try { return JSON.parse(localStorage.getItem(TOUR_STORAGE_KEY) || '{}') || {}; } catch (_e) { return {}; }
+      }
+      function markTourSeen(tabId) {
+        try {
+          const m = getSeenToursMap();
+          m[tabId] = true;
+          localStorage.setItem(TOUR_STORAGE_KEY, JSON.stringify(m));
+        } catch (_e) {}
+      }
+      function clearTourHighlight() {
+        if (_tourState.hlEl) {
+          _tourState.hlEl.classList.remove('tour-highlight-target');
+          _tourState.hlEl = null;
+        }
+      }
+      function closeSectionTour(markDone) {
+        clearTourHighlight();
+        if (markDone && _tourState.tabId) markTourSeen(_tourState.tabId);
+        const bd = document.getElementById('sectionTourBackdrop');
+        const card = document.getElementById('sectionTourCard');
+        if (bd) bd.classList.add('hidden');
+        if (card) card.classList.add('hidden');
+        _tourState = { tabId: null, steps: [], idx: 0, hlEl: null };
+      }
+      function renderTourStep() {
+        clearTourHighlight();
+        const step = _tourState.steps[_tourState.idx];
+        if (!step) { closeSectionTour(true); return; }
+        const bd = document.getElementById('sectionTourBackdrop');
+        const card = document.getElementById('sectionTourCard');
+        const badge = document.getElementById('sectionTourStepBadge');
+        const title = document.getElementById('sectionTourTitle');
+        const desc = document.getElementById('sectionTourDesc');
+        const prevBtn = document.getElementById('btnTourPrev');
+        const nextBtn = document.getElementById('btnTourNext');
+        if (!bd || !card) return;
+
+        if (badge) badge.textContent = 'Paso ' + (_tourState.idx + 1) + ' de ' + _tourState.steps.length;
+        if (title) title.textContent = step.title;
+        if (desc) desc.textContent = step.desc;
+        if (prevBtn) prevBtn.classList.toggle('invisible', _tourState.idx === 0);
+        if (nextBtn) nextBtn.textContent = (_tourState.idx === _tourState.steps.length - 1) ? 'Entendido' : 'Siguiente';
+
+        bd.classList.remove('hidden');
+        card.classList.remove('hidden');
+
+        let targetEl = null;
+        try {
+          const cand = document.querySelector(step.sel);
+          if (cand && cand.offsetParent !== null) targetEl = cand;
+        } catch (_e) {}
+
+        if (targetEl && targetEl.id !== _tourState.tabId) {
+          try { targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_e) {}
+          targetEl.classList.add('tour-highlight-target');
+          _tourState.hlEl = targetEl;
+        }
+
+        card.style.top = '';
+        card.style.left = '';
+      }
+
+      function hasAnyBlockingModalOpen() {
+        const onb = document.getElementById('onboardingModal');
+        if (onb && !onb.classList.contains('hidden')) return true;
+        const otherModals = document.querySelectorAll('.fixed.inset-0:not(.hidden)');
+        for (let i = 0; i < otherModals.length; i++) {
+          const id = otherModals[i].id || '';
+          if (id !== 'sectionTourBackdrop' && id !== 'mobileSideDrawerBackdrop') return true;
+        }
+        return false;
+      }
+
+      window.maybeStartSectionTour = function(tabId, force) {
+        if (!tabId || !SECTION_TOURS[tabId]) return;
+        if (!force && state.appProfile && state.appProfile.onboardingDone === false) return;
+        if (hasAnyBlockingModalOpen()) return;
+        const seen = getSeenToursMap();
+        if (!force && seen[tabId]) return;
+        const rawSteps = SECTION_TOURS[tabId] || [];
+        const activeSteps = rawSteps.filter(function(s) {
+          try {
+            const el = document.querySelector(s.sel);
+            return el && el.offsetParent !== null;
+          } catch (_e) { return false; }
+        });
+        const stepsToRun = activeSteps.length ? activeSteps : rawSteps.slice(0, 1);
+        if (!stepsToRun.length) return;
+        _tourState = { tabId: tabId, steps: stepsToRun, idx: 0, hlEl: null };
+        renderTourStep();
+      };
+
+      document.addEventListener('click', function(e) {
+        if (e.target.closest('#btnTourSkip') || e.target.closest('#sectionTourBackdrop')) {
+          closeSectionTour(true);
+          return;
+        }
+        if (e.target.closest('#btnTourPrev')) {
+          if (_tourState.idx > 0) { _tourState.idx--; renderTourStep(); }
+          return;
+        }
+        if (e.target.closest('#btnTourNext')) {
+          if (_tourState.idx < _tourState.steps.length - 1) { _tourState.idx++; renderTourStep(); }
+          else { closeSectionTour(true); }
+          return;
+        }
+        if (e.target.closest('#btnResetSectionTours')) {
+          try { localStorage.removeItem(TOUR_STORAGE_KEY); } catch (_e) {}
+          if (typeof closeMobileDrawer === 'function') closeMobileDrawer();
+          showToast('Guías reiniciadas. Se mostrarán al entrar a cada sección.', '✓');
+          setTimeout(function() { window.maybeStartSectionTour(state.activeTab || 'tab-inicio', true); }, 250);
+        }
+      });
+
+      // Observar #onboardingModal: si se abre, cerrar el tour; cuando se cierre, iniciar tour de la sección activa
+      const _onbObsTarget = document.getElementById('onboardingModal');
+      if (_onbObsTarget && typeof MutationObserver !== 'undefined') {
+        let _wasOnbOpen = !_onbObsTarget.classList.contains('hidden');
+        const _onbObs = new MutationObserver(function() {
+          const isOpenNow = !_onbObsTarget.classList.contains('hidden');
+          if (isOpenNow) {
+            closeSectionTour(false);
+          } else if (_wasOnbOpen && !isOpenNow) {
+            setTimeout(function() {
+              window.maybeStartSectionTour(state.activeTab || 'tab-inicio', false);
+            }, 450);
+          }
+          _wasOnbOpen = isOpenNow;
+        });
+        _onbObs.observe(_onbObsTarget, { attributes: true, attributeFilter: ['class'] });
+      }
+
+      // Trigger first-time tour on initial load only if onboarding is already done and no modal is open
+      setTimeout(function() {
+        window.maybeStartSectionTour(state.activeTab || 'tab-inicio', false);
+      }, 1400);
+
     })();
   </script>
+
+  <!-- Tour Guiado Interactivo por Sección (primera visita) -->
+  <div id="sectionTourBackdrop" class="hidden"></div>
+  <div id="sectionTourCard" class="hidden space-y-3" role="dialog" aria-modal="true" aria-label="Guía de sección">
+    <div class="flex items-center justify-between gap-2">
+      <span id="sectionTourStepBadge" class="text-[11px] font-bold uppercase tracking-wider text-[#0A2558] bg-slate-100 px-2.5 py-0.5 rounded-full">Guía</span>
+      <button type="button" id="btnTourSkip" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-1.5 py-0.5">Omitir</button>
+    </div>
+    <div class="space-y-1">
+      <h3 id="sectionTourTitle" class="text-sm font-extrabold text-slate-900"></h3>
+      <p id="sectionTourDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+    </div>
+    <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
+      <button type="button" id="btnTourPrev" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Anterior</button>
+      <button type="button" id="btnTourNext" class="px-4 py-1.5 rounded-xl bg-[#0A2558] hover:bg-[#133878] text-white text-xs font-semibold transition">Siguiente</button>
+    </div>
+  </div>
+
 </body>
 </html>
