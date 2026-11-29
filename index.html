@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.55" />
-  <meta name="app-notes" content="Alpha 55: Cabecera de Balance Mensual compactada en una sola fila horizontal en escritorio." />
+  <meta name="app-build" content="2.6.0-alpha.58" />
+  <meta name="app-notes" content="Alpha 58: Gastos Fijos + Alimentacion agrupados en Inicio con boton Separar/Unir y tarjeta de Gasto Variable." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -1599,23 +1599,26 @@
 
           <!-- Grid 3 KPIs esenciales: Gastos Fijos (desplegable), Supermercado (desplegable) y Gastos Personales -->
           <div id="homeBalanceKpiRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            <button type="button" id="homeKpiGfBtn" data-top-kpi-toggle="GF" class="text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition active:scale-95">
+            <div role="button" tabindex="0" id="homeKpiGfBtn" data-top-kpi-toggle="GF_ALL" class="cursor-pointer select-none text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition">
               <div class="flex items-center justify-between gap-1">
- <span class="text-[10px] font-bold uppercase text-slate-500 truncate">Gastos Fijos</span>
- <span id="homeGfChevron" class="text-[9px] font-bold text-slate-400 shrink-0">▶</span>
- </div>
- <div id="homeGfConsumo" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
- <div id="homeGfDiff" class="text-[10px] font-semibold text-emerald-700 truncate">Disp: $0</div>
- </button>
+                <span id="homeGfTitle" class="text-[10px] font-bold uppercase text-slate-500 truncate">Gastos Fijos + Alim.</span>
+                <span class="inline-flex items-center gap-1 shrink-0">
+                  <button type="button" id="btnToggleMergeGfSup" data-toggle-merge-gf-sup="1" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-slate-200/80 hover:bg-slate-300 text-slate-700 transition">Separar</button>
+                  <span id="homeGfChevron" class="text-[9px] font-bold text-slate-400 shrink-0">▶</span>
+                </span>
+              </div>
+              <div id="homeGfConsumo" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
+              <div id="homeGfDiff" class="text-[10px] font-semibold text-emerald-700 truncate">Disp: $0</div>
+            </div>
 
-            <button type="button" id="homeKpiSupBtn" data-top-kpi-toggle="SUP" class="text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition active:scale-95">
+            <button type="button" id="homeKpiSupBtn" data-top-kpi-toggle="VAR" class="text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition active:scale-95">
               <div class="flex items-center justify-between gap-1">
- <span class="text-[10px] font-bold uppercase text-slate-500 truncate">Alimentación</span>
- <span id="homeSupChevron" class="text-[9px] font-bold text-slate-400 shrink-0">▶</span>
- </div>
- <div id="homeSupConsumo" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
- <div id="homeSupDiff" class="text-[10px] font-semibold text-emerald-700 truncate">Disp: $0</div>
- </button>
+                <span id="homeSupTitle" class="text-[10px] font-bold uppercase text-slate-500 truncate">Gasto Variable</span>
+                <span id="homeSupChevron" class="text-[9px] font-bold text-slate-400 shrink-0">▶</span>
+              </div>
+              <div id="homeSupConsumo" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
+              <div id="homeSupDiff" class="text-[10px] font-semibold text-slate-500 truncate">Solo Flujo de Caja</div>
+            </button>
 
             <button type="button" id="homeKpiIngBtn" data-top-kpi-toggle="ING" class="text-left p-2.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/60 border border-emerald-200/80 transition active:scale-95">
               <div class="flex items-center justify-between gap-1">
@@ -3688,7 +3691,7 @@
               <select id="cfgCatGroup" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white mt-0.5">
                 <option value="Gastos Fijos">Gastos Fijos</option>
                 <option value="Supermercado">Alimentación</option>
-                <option value="Puntual">Gasto Puntual</option>
+                <option value="Puntual">Gasto Variable</option>
                 <option value="Especial">Especial</option>
                 <option value="Personal">Gasto Personal</option>
               </select>
@@ -6654,18 +6657,18 @@
 
       if (gfBtn) {
         gfBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
-          (mode === 'GF' ? 'bg-teal-50/90 border-teal-500 ring-2 ring-teal-500/25 shadow-sm' : 'bg-slate-50 hover:bg-teal-50/60 border-slate-200/80');
+          ((mode === 'GF' || mode === 'GF_ALL') ? 'bg-teal-50/90 border-teal-500 ring-2 ring-teal-500/25 shadow-sm' : 'bg-slate-50 hover:bg-teal-50/60 border-slate-200/80');
       }
       if (supBtn) {
         supBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
-          (mode === 'SUP' ? 'bg-teal-50/90 border-teal-500 ring-2 ring-teal-500/25 shadow-sm' : 'bg-slate-50 hover:bg-teal-50/60 border-slate-200/80');
+          ((mode === 'SUP' || mode === 'VAR') ? 'bg-teal-50/90 border-teal-500 ring-2 ring-teal-500/25 shadow-sm' : 'bg-slate-50 hover:bg-teal-50/60 border-slate-200/80');
       }
       if (ingBtn) {
         ingBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
           (mode === 'ING' ? 'bg-emerald-100/80 border-emerald-500 ring-2 ring-emerald-500/25 shadow-sm' : 'bg-emerald-50/70 hover:bg-emerald-100/60 border-emerald-200/80');
       }
-      if (gfChev) gfChev.textContent = mode === 'GF' ? '▼' : '▶';
-      if (supChev) supChev.textContent = mode === 'SUP' ? '▼' : '▶';
+      if (gfChev) gfChev.textContent = (mode === 'GF' || mode === 'GF_ALL') ? '▼' : '▶';
+      if (supChev) supChev.textContent = (mode === 'SUP' || mode === 'VAR') ? '▼' : '▶';
       if (persBtn) {
         persBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' +
           (mode === 'PERS' ? 'bg-amber-100/90 border-amber-500 ring-2 ring-amber-500/25 shadow-sm' : 'bg-amber-50/80 hover:bg-amber-100/70 border-amber-200/80');
@@ -6802,7 +6805,7 @@
             const puntMovs = (state.movimientos || []).filter(function(m) {
               return m && m.tipo_movimiento === 'Gasto' && String(m.mes_imputacion || '').slice(0, 7) === curYM && resolveBudgetGroupClient('Gasto', m.categoria) === 'Puntual';
             });
-            renderGroupedDrill('Gasto Puntual', 'Egresos', puntMovs, function(m) { return String(m.detalle || m.categoria || 'Gasto puntual').split(' — ')[0].trim(); }, '-', 'text-slate-900', 'Sin gastos puntuales este mes.');
+            renderGroupedDrill('Gasto Variable', 'Egresos', puntMovs, function(m) { return String(m.detalle || m.categoria || 'Gasto Variable').split(' — ')[0].trim(); }, '-', 'text-slate-900', 'Sin gastos variables este mes.');
             return;
           }
           if (subKey === 'EGR_CRED') {
@@ -6829,7 +6832,7 @@
           const egrCards = [
             buildNavCard('data-flujo-sub', 'EGR_GF', 'Gastos Fijos', cfM.egGf || 0, 'text-slate-900', 'Ver categorías'),
             buildNavCard('data-flujo-sub', 'EGR_SUP', 'Alimentación', cfM.egSup || 0, 'text-slate-900', 'Ver comercios'),
-            buildNavCard('data-flujo-sub', 'EGR_PUNT', 'Gasto Puntual', cfM.egPuntual || 0, 'text-slate-900', 'Ver conceptos')
+            buildNavCard('data-flujo-sub', 'EGR_PUNT', 'Gasto Variable', cfM.egPuntual || 0, 'text-slate-900', 'Ver conceptos')
           ];
           if (hasLoansF) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_CRED', 'Créditos', cfM.egCreditos || 0, 'text-slate-900', 'Ver créditos'));
           if (hasPersF) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_PERS', 'Gastos Personales', cfM.egComprasPersonales || 0, 'text-amber-800', 'Ver por persona'));
@@ -7042,14 +7045,45 @@
         return;
       }
 
-      if (mode === 'GF') {
+      if (mode === 'VAR') {
+        const curYMVar = String(curM || '').slice(0, 7);
+        const varMovs = (state.movimientos || []).filter(function(m) {
+          return m && m.tipo_movimiento === 'Gasto' && String(m.mes_imputacion || '').slice(0, 7) === curYMVar && resolveBudgetGroupClient('Gasto', m.categoria) === 'Puntual';
+        }).sort(function(a, b2) {
+          return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || ''));
+        });
+        const totVar = varMovs.reduce(function(acc, m) { return acc + Math.abs(Number(m.monto || 0)); }, 0);
+        panel.innerHTML =
+          '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">' +
+            '<span class="text-xs font-extrabold text-slate-800">Detalle de Gasto Variable (' + escapeHtml(curYMVar) + ')</span>' +
+            '<span class="text-xs font-extrabold text-slate-900">Total: ' + formatCLP(totVar) + '</span>' +
+          '</div>' +
+          (!varMovs.length
+            ? '<div class="text-xs text-slate-500 py-2 text-center">No hay gastos variables registrados en este mes.</div>'
+            : '<div class="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200 px-3 py-1 max-h-56 overflow-y-auto">' +
+                varMovs.map(function(m) {
+                  const meta = String(m.fecha_compra || '').slice(0, 10) + (m.categoria ? (' · ' + m.categoria) : '') + (m.tarjeta && m.tarjeta !== 'No aplica' ? (' · ' + m.tarjeta) : '');
+                  return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
+                    '<div class="min-w-0">' +
+                      '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || m.categoria || 'Gasto Variable') + '</div>' +
+                      '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(meta) + '</div>' +
+                    '</div>' +
+                    '<div class="font-extrabold text-slate-900 shrink-0">-' + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
+                  '</div>';
+                }).join('') +
+              '</div>');
+        return;
+      }
+
+      if (mode === 'GF' || mode === 'GF_ALL') {
         const catsMap = b.cats || {};
         const catItemsMap = b.cat_items || {};
         const gfEntries = [];
         Object.keys(catsMap).forEach(function(catName) {
-          if (catName === 'Reembolso') return;
+          if (catName === 'Reembolso' || catName === 'Crédito / Préstamo') return;
           const grp = resolveBudgetGroupClient('Gasto', catName);
-          if (grp === 'Gastos Fijos' && catsMap[catName] > 0) {
+          const matchGrp = (mode === 'GF_ALL') ? (grp === 'Gastos Fijos' || grp === 'Supermercado') : (grp === 'Gastos Fijos');
+          if (matchGrp && catsMap[catName] > 0) {
             gfEntries.push({
               cat: catName,
               val: catsMap[catName],
@@ -7064,7 +7098,7 @@
           return;
         }
 
-        const totalGf = Math.max(1, Number(b.gf || 0));
+        const totalGf = Math.max(1, (mode === 'GF_ALL') ? (Number(b.gf || 0) + Number(b.sup || 0)) : Number(b.gf || 0));
         const openEntries = gfEntries.filter(function(e) { return Boolean(state.expandedTopGfCategories[e.cat]); });
         const closedEntries = gfEntries.filter(function(e) { return !state.expandedTopGfCategories[e.cat]; });
 
@@ -9431,7 +9465,7 @@
             bd.supItems[sMerc] = (bd.supItems[sMerc] || 0) + Math.abs(amt);
             _supItemsSet[sMerc] = true;
           } else if (tipo === 'Gasto' && grp === 'Puntual') {
-            const pLbl = String(m.detalle || cat || 'Gasto puntual').split(' — ')[0].trim() || 'Gasto puntual';
+            const pLbl = String(m.detalle || cat || 'Gasto Variable').split(' — ')[0].trim() || 'Gasto Variable';
             bd.puntItems[pLbl] = (bd.puntItems[pLbl] || 0) + Math.abs(amt);
             _puntItemsSet[pLbl] = true;
           } else if (tipo === 'Ahorro' || grp === 'Ahorro' || cat === 'Ahorro' || cat === 'AHORRO_CUENTA') {
@@ -9470,7 +9504,7 @@
         ]).concat(_supItemList.map(function(sm) {
           return { title: sm, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_sup', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].supItems[sm]) || 0; } };
         })).concat([
-          { title: 'Gasto Puntual', field: 'egPuntual', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _puntItemList.length ? 'cf_egr_punt' : '' }
+          { title: 'Gasto Variable', field: 'egPuntual', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _puntItemList.length ? 'cf_egr_punt' : '' }
         ]).concat(_puntItemList.map(function(pm) {
           return { title: pm, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_punt', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].puntItems[pm]) || 0; } };
         })).concat(_hasLoansCF ? [
@@ -10903,12 +10937,24 @@
       }
 
       const catsBody = document.getElementById('configCatsTableBody');
-      catsBody.innerHTML = state.categories.map(function(cat) {
+      const _catGroupOpts = [
+        { v: 'Gastos Fijos', l: 'Gastos Fijos' },
+        { v: 'Supermercado', l: 'Alimentación' },
+        { v: 'Puntual', l: 'Gasto Variable' },
+        { v: 'Especial', l: 'Especial' },
+        { v: 'Personal', l: 'Gasto Personal' }
+      ];
+      catsBody.innerHTML = state.categories.map(function(cat, cIdx) {
         const isComun = (typeof cat.es_gasto_comun === 'boolean') ? cat.es_gasto_comun : (cat.afecta_presupuesto_familiar === 'YES');
-        const grpLbl = (cat.grupo_presupuesto === 'Supermercado') ? 'Alimentación' : cat.grupo_presupuesto;
+        const curGrp = cat.grupo_presupuesto || 'Gastos Fijos';
+        const selHtml = '<select data-cat-group-idx="' + cIdx + '" class="rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs font-medium text-slate-800">' +
+          _catGroupOpts.map(function(o) {
+            return '<option value="' + o.v + '"' + (curGrp === o.v ? ' selected' : '') + '>' + o.l + '</option>';
+          }).join('') +
+        '</select>';
         return '<tr class="hover:bg-slate-50">' +
           '<td class="p-2.5 font-semibold text-slate-900">' + escapeHtml(cat.nombre_categoria) + '</td>' +
-          '<td class="p-2.5">' + escapeHtml(grpLbl) + '</td>' +
+          '<td class="p-2.5">' + selHtml + '</td>' +
           '<td class="p-2.5 text-center">' +
             '<label class="inline-flex items-center gap-1.5 cursor-pointer text-xs font-semibold text-slate-700">' +
               '<input type="checkbox" data-cat-comun-name="' + escapeHtml(cat.nombre_categoria) + '" class="toggle-cat-comun w-4 h-4 rounded text-teal-600" ' + (isComun ? 'checked' : '') + ' />' +
@@ -13765,7 +13811,7 @@
             const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
             renderTopKpiDrilldown(b, curM);
           };
-          if (e.target.closest('[data-set-home-pers-mode]')) return;
+          if (e.target.closest('[data-set-home-pers-mode]') || e.target.closest('[data-toggle-merge-gf-sup]')) return;
         const toggleBtn = e.target.closest('[data-top-kpi-toggle]');
           if (toggleBtn) {
             const targetMode = toggleBtn.getAttribute('data-top-kpi-toggle');
@@ -19530,25 +19576,41 @@
       safeSetText('homeFlujoEgrSub', masked ? 'Fijos + Alim + Otros' : ('Fijos: ' + formatCLP(_hCf.egGf || 0) + ' · Alim: ' + formatCLP(_hCf.egSup || 0)));
       safeSetText('homeFlujoSavTotal', masked ? '$•••••' : formatCLP(_hCf.ahorroEnBolsillos || 0));
 
-      // Gastos Fijos
-      safeSetText('homeGfConsumo', fmtHomeCLP(b.gf || 0));
+      // Preferencia: Gastos Fijos + Alimentación unidos (por defecto) con Gasto Variable a la derecha, o separados
+      const _mergeGfSup = !(typeof localStorage !== 'undefined' && localStorage.getItem('ff_home_merge_gf_sup_v1') === '0');
+      const _gfBtnEl = document.getElementById('homeKpiGfBtn');
+      const _supBtnEl = document.getElementById('homeKpiSupBtn');
+      const _mergeToggleBtn = document.getElementById('btnToggleMergeGfSup');
+      if (_mergeToggleBtn) _mergeToggleBtn.textContent = _mergeGfSup ? 'Separar' : 'Unir';
+      if (_gfBtnEl) _gfBtnEl.setAttribute('data-top-kpi-toggle', _mergeGfSup ? 'GF_ALL' : 'GF');
+      if (_supBtnEl) _supBtnEl.setAttribute('data-top-kpi-toggle', _mergeGfSup ? 'VAR' : 'SUP');
+
+      // Tarjeta 1: Gastos Fijos (+ Alimentación si están unidos)
+      safeSetText('homeGfTitle', _mergeGfSup ? 'Gastos Fijos + Alim.' : 'Gastos Fijos');
+      const gfShownAmt = _mergeGfSup ? (Number(b.gf || 0) + Number(b.sup || 0)) : Number(b.gf || 0);
+      safeSetText('homeGfConsumo', fmtHomeCLP(gfShownAmt));
       const hGfDiff = document.getElementById('homeGfDiff');
       if (hGfDiff) {
         if (_hHasBudget) {
-          const diffGf = Number(b.diff_gf || 0);
-          hGfDiff.textContent = masked ? 'Disp: $•••' : ((diffGf >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffGf));
-          hGfDiff.className = 'text-[10px] font-semibold truncate ' + (diffGf >= 0 ? 'text-emerald-700' : 'text-rose-600');
+          const diffGfShown = _mergeGfSup ? (Number(b.diff_gf || 0) + Number(b.diff_sup || 0)) : Number(b.diff_gf || 0);
+          hGfDiff.textContent = masked ? 'Disp: $•••' : ((diffGfShown >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffGfShown));
+          hGfDiff.className = 'text-[10px] font-semibold truncate ' + (diffGfShown >= 0 ? 'text-emerald-700' : 'text-rose-600');
         } else {
           hGfDiff.textContent = 'Consumo del mes';
           hGfDiff.className = 'text-[10px] font-semibold truncate text-slate-500';
         }
       }
 
-      // Supermercado
-      safeSetText('homeSupConsumo', fmtHomeCLP(b.sup || 0));
+      // Tarjeta 2: Gasto Variable (si están unidos) o Alimentación (si están separados)
+      safeSetText('homeSupTitle', _mergeGfSup ? 'Gasto Variable' : 'Alimentación');
+      const supShownAmt = _mergeGfSup ? Number(b.puntual || 0) : Number(b.sup || 0);
+      safeSetText('homeSupConsumo', fmtHomeCLP(supShownAmt));
       const hSupDiff = document.getElementById('homeSupDiff');
       if (hSupDiff) {
-        if (_hHasBudget) {
+        if (_mergeGfSup) {
+          hSupDiff.textContent = 'Solo Flujo de Caja';
+          hSupDiff.className = 'text-[10px] font-semibold truncate text-slate-500';
+        } else if (_hHasBudget) {
           const diffSup = Number(b.diff_sup || 0);
           hSupDiff.textContent = masked ? 'Disp: $•••' : ((diffSup >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffSup));
           hSupDiff.className = 'text-[10px] font-semibold truncate ' + (diffSup >= 0 ? 'text-emerald-700' : 'text-rose-600');
@@ -20031,7 +20093,7 @@
           if (typeof triggerLightHaptic === 'function') triggerLightHaptic(8);
           return;
         }
-        if (e.target.closest('[data-set-home-pers-mode]')) return;
+        if (e.target.closest('[data-set-home-pers-mode]') || e.target.closest('[data-toggle-merge-gf-sup]')) return;
         const homeToggleBtn = e.target.closest('#tab-inicio [data-top-kpi-toggle]');
         if (homeToggleBtn) {
           const targetMode = homeToggleBtn.getAttribute('data-top-kpi-toggle');
@@ -24440,6 +24502,46 @@
           window._activeHomeFlujoLeaf = '';
         }
       });
+
+
+      // Editar bolsa de presupuesto de cualquier categoría en Configuración
+      document.addEventListener('change', function(e) {
+        const sel = e.target && e.target.closest ? e.target.closest('[data-cat-group-idx]') : null;
+        if (!sel) return;
+        const idx = parseInt(sel.getAttribute('data-cat-group-idx'), 10);
+        const cat = (!isNaN(idx) && state.categories) ? state.categories[idx] : null;
+        if (!cat) return;
+        const newGrp = sel.value || 'Gastos Fijos';
+        cat.grupo_presupuesto = newGrp;
+        cat.afecta_presupuesto_familiar = (newGrp === 'Gastos Fijos' || newGrp === 'Supermercado') ? 'YES' : 'NO';
+        // Actualizar movimientos históricos de esta categoría para reflejar la nueva bolsa al instante
+        (state.movimientos || []).forEach(function(m) {
+          if (m && m.tipo_movimiento === 'Gasto' && m.categoria === cat.nombre_categoria) {
+            m.grupo_presupuesto = newGrp;
+            m.updated_at_ms = Date.now();
+          }
+        });
+        saveAllStateInstant(true);
+        if (typeof renderAllViews === 'function') renderAllViews(true);
+        const lbl = newGrp === 'Supermercado' ? 'Alimentación' : (newGrp === 'Puntual' ? 'Gasto Variable' : newGrp);
+        showToast('"' + cat.nombre_categoria + '" ahora pertenece a ' + lbl + '.', '✓');
+      });
+
+
+      // Alternar Gastos Fijos + Alimentación juntos (con Gasto Variable a la derecha) vs separados
+      document.addEventListener('click', function(e) {
+        const mBtn = e.target && e.target.closest ? e.target.closest('[data-toggle-merge-gf-sup]') : null;
+        if (!mBtn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const currentlyMerged = !(localStorage.getItem('ff_home_merge_gf_sup_v1') === '0');
+        try { localStorage.setItem('ff_home_merge_gf_sup_v1', currentlyMerged ? '0' : '1'); } catch (_e) {}
+        state.activeTopKpiDrilldown = null;
+        const agg0 = state._lastAggregates || computeAggregates();
+        if (typeof renderHomeDashboard === 'function') renderHomeDashboard(agg0, state.selectedMonth);
+        const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
+        if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
+      }, true);
 
     })();
   </script>
