@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.52" />
-  <meta name="app-notes" content="Alpha 52: Navegacion interactiva por niveles con Volver en el desglose de Flujo de Inicio (Egresos -> Subtarjetas -> Movimientos)." />
+  <meta name="app-build" content="2.6.0-alpha.55" />
+  <meta name="app-notes" content="Alpha 55: Cabecera de Balance Mensual compactada en una sola fila horizontal en escritorio." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -961,13 +961,18 @@
         order: 2 !important;
         width: auto !important;
         flex: 1 1 auto;
+        flex-wrap: nowrap !important;
         justify-content: center !important;
         align-items: center !important;
-        gap: 1.5rem !important;
+        gap: 1.25rem !important;
         padding-left: 1rem;
         padding-right: 1rem;
         border-left: 1px solid #E2E8F0;
         border-right: 1px solid #E2E8F0;
+      }
+      body:not(.force-mobile-view) #homeSaldoCluster > div:first-child {
+        min-width: 0;
+        flex-shrink: 0;
       }
       body:not(.force-mobile-view) #homeBalanceMobileRegBtn {
         order: 3 !important;
@@ -1579,7 +1584,7 @@
 
             <div id="homeSaldoCluster" class="w-full flex flex-wrap items-center justify-between gap-2.5 order-3">
               <div>
-                <div class="flex items-center gap-2 flex-wrap">
+                <div class="flex items-center gap-2 whitespace-nowrap">
                   <div id="homeSaldoLabel" class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Saldo Disponible</div>
                   <div id="homeBalanceModeSwitch" class="hidden inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-[10px] font-bold">
                     <button type="button" id="homeBalModeOptPres" data-set-home-bal-mode="PRESUPUESTO" class="px-2 py-0.5 rounded-md transition bg-[#0A2558] text-white">Presupuesto</button>
@@ -19725,7 +19730,7 @@
       const _pcUseFlujoPill = (!_pcHasBud) || (_pcBalMode === 'FLUJO' && (Number(cf.totalIngresos || 0) > 0 || !(_pcProf.modules && _pcProf.modules.distributor === false)));
       const budPill = document.getElementById('homePcBudgetPill');
       if (budPill && b) {
-        if (_pcHasBud && !_pcUseFlujoPill) {
+        if (_pcHasBud) {
           const presTot = Number(b.pres_gf || 0) + Number(b.pres_sup || 0);
           const gastTot = Number(b.gf || 0) + Number(b.sup || 0);
           const pctUsed = presTot > 0 ? Math.round((gastTot / presTot) * 100) : 0;
@@ -19747,26 +19752,60 @@
         }
       }
 
-      cfStrip.className = 'grid gap-2.5 ' + (_pcHasSav ? 'grid-cols-4' : 'grid-cols-3');
-      cfStrip.innerHTML =
-        '<div class="bg-white rounded-2xl border border-emerald-200/80 p-3.5 shadow-xs">' +
-          '<div class="text-[10px] font-bold uppercase text-emerald-800">Ingresos Mes</div>' +
-          '<div class="text-lg font-extrabold text-emerald-700 mt-0.5">' + fmtVal(cf.totalIngresos || 0) + '</div>' +
-        '</div>' +
-        '<div class="bg-white rounded-2xl border border-rose-200/80 p-3.5 shadow-xs">' +
-          '<div class="text-[10px] font-bold uppercase text-rose-800">Egresos Mes</div>' +
-          '<div class="text-lg font-extrabold text-rose-700 mt-0.5">' + fmtVal(cf.totalEgresos || 0) + '</div>' +
-        '</div>' +
-        (_pcHasSav
-          ? ('<div class="bg-white rounded-2xl border border-sky-200/80 p-3.5 shadow-xs">' +
-              '<div class="text-[10px] font-bold uppercase text-sky-900">Ahorro Mes</div>' +
-              '<div class="text-lg font-extrabold text-sky-800 mt-0.5">' + fmtVal(cf.ahorroEnBolsillos || 0) + '</div>' +
-            '</div>')
-          : '') +
-        '<div class="bg-white rounded-2xl border border-teal-300 p-3.5 shadow-xs">' +
-          '<div class="text-[10px] font-bold uppercase text-teal-900">Saldo Neto</div>' +
-          '<div class="text-lg font-extrabold ' + ((cf.excedenteCajaSinApartar || 0) >= 0 ? 'text-teal-800' : 'text-rose-600') + ' mt-0.5">' + fmtVal(cf.excedenteCajaSinApartar || 0) + '</div>' +
-        '</div>';
+      if (_pcUseFlujoPill) {
+        if (!_pcHasBud) {
+          cfStrip.className = 'hidden';
+          cfStrip.innerHTML = '';
+        } else {
+          const diffGf = Number((b && b.diff_gf) || 0);
+          const diffSup = Number((b && b.diff_sup) || 0);
+          const ingMesB = Number((b && b.ingresos_mes) || 0);
+          const saldoBud = Number((b && b.saldo_mes) || 0);
+          cfStrip.className = 'grid grid-cols-4 gap-2.5';
+          cfStrip.innerHTML =
+            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">' +
+              '<div class="text-[10px] font-bold uppercase text-slate-500">Gastos Fijos</div>' +
+              '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + fmtVal((b && b.gf) || 0) + '</div>' +
+              '<div class="text-[10px] font-semibold mt-0.5 ' + (diffGf >= 0 ? 'text-emerald-700' : 'text-rose-600') + '">' + (masked ? 'Disp: $•••' : ((diffGf >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffGf))) + '</div>' +
+            '</div>' +
+            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">' +
+              '<div class="text-[10px] font-bold uppercase text-slate-500">Alimentación</div>' +
+              '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + fmtVal((b && b.sup) || 0) + '</div>' +
+              '<div class="text-[10px] font-semibold mt-0.5 ' + (diffSup >= 0 ? 'text-emerald-700' : 'text-rose-600') + '">' + (masked ? 'Disp: $•••' : ((diffSup >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffSup))) + '</div>' +
+            '</div>' +
+            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">' +
+              '<div class="text-[10px] font-bold uppercase text-emerald-800">Ingresos Extra</div>' +
+              '<div class="text-lg font-extrabold text-emerald-700 mt-0.5">' + (masked ? '$•••••' : ((ingMesB > 0 ? '+' : '') + formatCLP(ingMesB))) + '</div>' +
+              '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">Extra · Reemb · Cashback</div>' +
+            '</div>' +
+            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">' +
+              '<div class="text-[10px] font-bold uppercase text-slate-600">Saldo Presupuesto</div>' +
+              '<div class="text-lg font-extrabold ' + (saldoBud >= 0 ? 'text-emerald-700' : 'text-rose-600') + ' mt-0.5">' + fmtVal(saldoBud) + '</div>' +
+              '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">Disponible del mes</div>' +
+            '</div>';
+        }
+      } else {
+        cfStrip.className = 'grid gap-2.5 ' + (_pcHasSav ? 'grid-cols-4' : 'grid-cols-3');
+        cfStrip.innerHTML =
+          '<div class="bg-white rounded-2xl border border-emerald-200/80 p-3.5 shadow-xs">' +
+            '<div class="text-[10px] font-bold uppercase text-emerald-800">Ingresos Mes</div>' +
+            '<div class="text-lg font-extrabold text-emerald-700 mt-0.5">' + fmtVal(cf.totalIngresos || 0) + '</div>' +
+          '</div>' +
+          '<div class="bg-white rounded-2xl border border-rose-200/80 p-3.5 shadow-xs">' +
+            '<div class="text-[10px] font-bold uppercase text-rose-800">Egresos Mes</div>' +
+            '<div class="text-lg font-extrabold text-rose-700 mt-0.5">' + fmtVal(cf.totalEgresos || 0) + '</div>' +
+          '</div>' +
+          (_pcHasSav
+            ? ('<div class="bg-white rounded-2xl border border-sky-200/80 p-3.5 shadow-xs">' +
+                '<div class="text-[10px] font-bold uppercase text-sky-900">Ahorro Mes</div>' +
+                '<div class="text-lg font-extrabold text-sky-800 mt-0.5">' + fmtVal(cf.ahorroEnBolsillos || 0) + '</div>' +
+              '</div>')
+            : '') +
+          '<div class="bg-white rounded-2xl border border-teal-300 p-3.5 shadow-xs">' +
+            '<div class="text-[10px] font-bold uppercase text-teal-900">Saldo Neto</div>' +
+            '<div class="text-lg font-extrabold ' + ((cf.excedenteCajaSinApartar || 0) >= 0 ? 'text-teal-800' : 'text-rose-600') + ' mt-0.5">' + fmtVal(cf.excedenteCajaSinApartar || 0) + '</div>' +
+          '</div>';
+      }
 
       // 2. Tarjetas de Crédito — Ciclo Activo
       const creditCards = (state.cards || []).filter(function(c) { return c && c.tipo_medio === 'Crédito'; });
