@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.58" />
-  <meta name="app-notes" content="Alpha 58: Gastos Fijos + Alimentacion agrupados en Inicio con boton Separar/Unir y tarjeta de Gasto Variable." />
+  <meta name="app-build" content="2.6.0-alpha.60" />
+  <meta name="app-notes" content="Alpha 60: Tarjetas inferiores de Inicio desplegables con desglose interactivo en ambos modos (Flujo y Presupuesto)." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -899,7 +899,8 @@
         font-size: 0.75rem !important;
         line-height: 1.05rem !important;
       }
-      body:not(.force-mobile-view) #homePcCashflowStrip > div {
+      body:not(.force-mobile-view) #homePcCashflowStrip > div,
+      body:not(.force-mobile-view) #homePcCashflowStrip > button {
         padding: 0.65rem 0.95rem !important;
       }
       body:not(.force-mobile-view) #homePcCashflowStrip .text-\[10px\] {
@@ -1378,6 +1379,17 @@
       transition: box-shadow 0.2s ease !important;
     }
 
+  
+    /* Alineación uniforme en las tarjetas KPI de Balance Mensual (evita centrado vertical desigual de <button> vs <div>) */
+    #homeBalanceKpiRow > *,
+    #homeFlujoKpiRow > * {
+      display: flex !important;
+      flex-direction: column !important;
+      justify-content: flex-start !important;
+      align-items: stretch !important;
+      text-align: left !important;
+    }
+
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -1711,6 +1723,7 @@
       <div id="homePcDashboardGrid" class="hidden space-y-2.5">
         <!-- Franja rápida de Flujo de Caja del Mes -->
         <div id="homePcCashflowStrip" class="grid grid-cols-4 gap-2.5"></div>
+        <div id="homePcStripDrilldownPanel" class="hidden rounded-2xl border border-slate-200 bg-slate-50/95 p-3.5 shadow-inner space-y-2.5"></div>
 
         <!-- Grilla simétrica de 2 columnas iguales (50/50 y misma altura por fila) -->
         <div class="grid grid-cols-2 gap-3 items-stretch">
@@ -6643,7 +6656,14 @@
     }
 
     function renderTopKpiDrilldown(b, curM) {
-      const panel = (state.activeTab === 'tab-inicio' || !isDesktopWideMode()) ? (document.getElementById('homeKpiDrilldownPanel') || document.getElementById('topKpiDrilldownPanel')) : (document.getElementById('topKpiDrilldownPanel') || document.getElementById('homeKpiDrilldownPanel'));
+      const _topPanelEl = document.getElementById('homeKpiDrilldownPanel');
+      const _stripPanelEl = document.getElementById('homePcStripDrilldownPanel');
+      const _useStripTarget = (state.activeTab === 'tab-inicio' && state._drilldownTarget === 'STRIP' && _stripPanelEl);
+      if (_useStripTarget && _topPanelEl) { _topPanelEl.classList.add('hidden'); _topPanelEl.innerHTML = ''; }
+      if (!_useStripTarget && _stripPanelEl) { _stripPanelEl.classList.add('hidden'); _stripPanelEl.innerHTML = ''; }
+      const panel = _useStripTarget
+        ? _stripPanelEl
+        : ((state.activeTab === 'tab-inicio' || !isDesktopWideMode()) ? (_topPanelEl || document.getElementById('topKpiDrilldownPanel')) : (document.getElementById('topKpiDrilldownPanel') || _topPanelEl));
       const gfBtn = document.getElementById('homeKpiGfBtn');
       const supBtn = document.getElementById('homeKpiSupBtn');
       const ingBtn = document.getElementById('homeKpiIngBtn');
@@ -19814,59 +19834,71 @@
         }
       }
 
+      const _curStripMode = (state._drilldownTarget === 'STRIP') ? (state.activeTopKpiDrilldown || '') : '';
+      const _stripCardCls = function(modeKey) {
+        return 'text-left bg-white hover:bg-slate-50/80 rounded-2xl border p-3.5 shadow-xs transition cursor-pointer flex flex-col justify-start ' +
+          (_curStripMode === modeKey ? 'border-[#0A2558] ring-2 ring-[#0A2558]/20' : 'border-slate-200');
+      };
       if (_pcUseFlujoPill) {
         if (!_pcHasBud) {
           cfStrip.className = 'hidden';
           cfStrip.innerHTML = '';
         } else {
-          const diffGf = Number((b && b.diff_gf) || 0);
+          const _pcMergeGfSup = !(typeof localStorage !== 'undefined' && localStorage.getItem('ff_home_merge_gf_sup_v1') === '0');
+          const diffGf = _pcMergeGfSup ? (Number((b && b.diff_gf) || 0) + Number((b && b.diff_sup) || 0)) : Number((b && b.diff_gf) || 0);
           const diffSup = Number((b && b.diff_sup) || 0);
+          const gfCardVal = _pcMergeGfSup ? (Number((b && b.gf) || 0) + Number((b && b.sup) || 0)) : Number((b && b.gf) || 0);
+          const secondCardVal = _pcMergeGfSup ? Number((b && b.puntual) || 0) : Number((b && b.sup) || 0);
           const ingMesB = Number((b && b.ingresos_mes) || 0);
           const saldoBud = Number((b && b.saldo_mes) || 0);
+          const m1 = _pcMergeGfSup ? 'GF_ALL' : 'GF';
+          const m2 = _pcMergeGfSup ? 'VAR' : 'SUP';
           cfStrip.className = 'grid grid-cols-4 gap-2.5';
           cfStrip.innerHTML =
-            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">' +
-              '<div class="text-[10px] font-bold uppercase text-slate-500">Gastos Fijos</div>' +
-              '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + fmtVal((b && b.gf) || 0) + '</div>' +
+            '<button type="button" data-strip-kpi-toggle="' + m1 + '" class="' + _stripCardCls(m1) + '">' +
+              '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-slate-500 truncate">' + (_pcMergeGfSup ? 'Gastos Fijos + Alim.' : 'Gastos Fijos') + '</span><span class="text-[9px] font-bold text-slate-400 shrink-0">' + (_curStripMode === m1 ? '▼' : '▶') + '</span></div>' +
+              '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + fmtVal(gfCardVal) + '</div>' +
               '<div class="text-[10px] font-semibold mt-0.5 ' + (diffGf >= 0 ? 'text-emerald-700' : 'text-rose-600') + '">' + (masked ? 'Disp: $•••' : ((diffGf >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffGf))) + '</div>' +
-            '</div>' +
-            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">' +
-              '<div class="text-[10px] font-bold uppercase text-slate-500">Alimentación</div>' +
-              '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + fmtVal((b && b.sup) || 0) + '</div>' +
-              '<div class="text-[10px] font-semibold mt-0.5 ' + (diffSup >= 0 ? 'text-emerald-700' : 'text-rose-600') + '">' + (masked ? 'Disp: $•••' : ((diffSup >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffSup))) + '</div>' +
-            '</div>' +
-            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">' +
-              '<div class="text-[10px] font-bold uppercase text-emerald-800">Ingresos Extra</div>' +
+            '</button>' +
+            '<button type="button" data-strip-kpi-toggle="' + m2 + '" class="' + _stripCardCls(m2) + '">' +
+              '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-slate-500 truncate">' + (_pcMergeGfSup ? 'Gasto Variable' : 'Alimentación') + '</span><span class="text-[9px] font-bold text-slate-400 shrink-0">' + (_curStripMode === m2 ? '▼' : '▶') + '</span></div>' +
+              '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + fmtVal(secondCardVal) + '</div>' +
+              (_pcMergeGfSup
+                ? '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">Solo Flujo de Caja</div>'
+                : '<div class="text-[10px] font-semibold mt-0.5 ' + (diffSup >= 0 ? 'text-emerald-700' : 'text-rose-600') + '">' + (masked ? 'Disp: $•••' : ((diffSup >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffSup))) + '</div>') +
+            '</button>' +
+            '<button type="button" data-strip-kpi-toggle="ING" class="' + _stripCardCls('ING') + '">' +
+              '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-emerald-800 truncate">Ingresos Extra</span><span class="text-[9px] font-bold text-emerald-700 shrink-0">' + (_curStripMode === 'ING' ? '▼' : '▶') + '</span></div>' +
               '<div class="text-lg font-extrabold text-emerald-700 mt-0.5">' + (masked ? '$•••••' : ((ingMesB > 0 ? '+' : '') + formatCLP(ingMesB))) + '</div>' +
               '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">Extra · Reemb · Cashback</div>' +
-            '</div>' +
-            '<div class="bg-white rounded-2xl border border-slate-200 p-3.5 shadow-xs">' +
-              '<div class="text-[10px] font-bold uppercase text-slate-600">Saldo Presupuesto</div>' +
+            '</button>' +
+            '<button type="button" data-home-go="tab-presupuesto" class="text-left bg-white hover:bg-slate-50/80 rounded-2xl border border-slate-200 p-3.5 shadow-xs transition cursor-pointer flex flex-col justify-start">' +
+              '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-slate-600 truncate">Saldo Presupuesto</span><span class="text-[10px] font-bold text-[#1652B8] shrink-0">›</span></div>' +
               '<div class="text-lg font-extrabold ' + (saldoBud >= 0 ? 'text-emerald-700' : 'text-rose-600') + ' mt-0.5">' + fmtVal(saldoBud) + '</div>' +
-              '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">Disponible del mes</div>' +
-            '</div>';
+              '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">Ver resumen</div>' +
+            '</button>';
         }
       } else {
         cfStrip.className = 'grid gap-2.5 ' + (_pcHasSav ? 'grid-cols-4' : 'grid-cols-3');
         cfStrip.innerHTML =
-          '<div class="bg-white rounded-2xl border border-emerald-200/80 p-3.5 shadow-xs">' +
-            '<div class="text-[10px] font-bold uppercase text-emerald-800">Ingresos Mes</div>' +
+          '<button type="button" data-strip-kpi-toggle="FLUJO_ING" class="' + _stripCardCls('FLUJO_ING') + '">' +
+            '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-emerald-800 truncate">Ingresos Mes</span><span class="text-[9px] font-bold text-emerald-700 shrink-0">' + (_curStripMode === 'FLUJO_ING' ? '▼' : '▶') + '</span></div>' +
             '<div class="text-lg font-extrabold text-emerald-700 mt-0.5">' + fmtVal(cf.totalIngresos || 0) + '</div>' +
-          '</div>' +
-          '<div class="bg-white rounded-2xl border border-rose-200/80 p-3.5 shadow-xs">' +
-            '<div class="text-[10px] font-bold uppercase text-rose-800">Egresos Mes</div>' +
+          '</button>' +
+          '<button type="button" data-strip-kpi-toggle="FLUJO_EGR" class="' + _stripCardCls('FLUJO_EGR') + '">' +
+            '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-rose-800 truncate">Egresos Mes</span><span class="text-[9px] font-bold text-rose-700 shrink-0">' + (_curStripMode === 'FLUJO_EGR' ? '▼' : '▶') + '</span></div>' +
             '<div class="text-lg font-extrabold text-rose-700 mt-0.5">' + fmtVal(cf.totalEgresos || 0) + '</div>' +
-          '</div>' +
+          '</button>' +
           (_pcHasSav
-            ? ('<div class="bg-white rounded-2xl border border-sky-200/80 p-3.5 shadow-xs">' +
-                '<div class="text-[10px] font-bold uppercase text-sky-900">Ahorro Mes</div>' +
+            ? ('<button type="button" data-strip-kpi-toggle="FLUJO_SAV" class="' + _stripCardCls('FLUJO_SAV') + '">' +
+                '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-sky-900 truncate">Ahorro Mes</span><span class="text-[9px] font-bold text-sky-800 shrink-0">' + (_curStripMode === 'FLUJO_SAV' ? '▼' : '▶') + '</span></div>' +
                 '<div class="text-lg font-extrabold text-sky-800 mt-0.5">' + fmtVal(cf.ahorroEnBolsillos || 0) + '</div>' +
-              '</div>')
+              '</button>')
             : '') +
-          '<div class="bg-white rounded-2xl border border-teal-300 p-3.5 shadow-xs">' +
-            '<div class="text-[10px] font-bold uppercase text-teal-900">Saldo Neto</div>' +
+          '<button type="button" data-home-go="tab-presupuesto" class="text-left bg-white hover:bg-slate-50/80 rounded-2xl border border-slate-200 p-3.5 shadow-xs transition cursor-pointer flex flex-col justify-start">' +
+            '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-teal-900 truncate">Saldo Neto</span><span class="text-[10px] font-bold text-[#1652B8] shrink-0">›</span></div>' +
             '<div class="text-lg font-extrabold ' + ((cf.excedenteCajaSinApartar || 0) >= 0 ? 'text-teal-800' : 'text-rose-600') + ' mt-0.5">' + fmtVal(cf.excedenteCajaSinApartar || 0) + '</div>' +
-          '</div>';
+          '</button>';
       }
 
       // 2. Tarjetas de Crédito — Ciclo Activo
@@ -24541,6 +24573,29 @@
         if (typeof renderHomeDashboard === 'function') renderHomeDashboard(agg0, state.selectedMonth);
         const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
         if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
+      }, true);
+
+
+      // Desglose interactivo en la franja inferior de Inicio (#homePcCashflowStrip)
+      document.addEventListener('click', function(e) {
+        const sBtn = e.target && e.target.closest ? e.target.closest('[data-strip-kpi-toggle]') : null;
+        if (sBtn) {
+          const targetMode = sBtn.getAttribute('data-strip-kpi-toggle');
+          const sameOpen = (state._drilldownTarget === 'STRIP' && state.activeTopKpiDrilldown === targetMode);
+          state._drilldownTarget = sameOpen ? 'TOP' : 'STRIP';
+          state.activeTopKpiDrilldown = sameOpen ? null : targetMode;
+          window._activeHomeFlujoSub = '';
+          window._activeHomeFlujoLeaf = '';
+          const agg0 = state._lastAggregates || computeAggregates();
+          const curM = state.selectedMonth;
+          const b0 = (agg0 && agg0.byMonth && agg0.byMonth[curM]) ? agg0.byMonth[curM] : createEmptyMonthBucket(curM);
+          if (typeof renderHomePcDashboard === 'function') renderHomePcDashboard(agg0, b0, curM, isPrivacyMasked());
+          if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, curM);
+          return;
+        }
+        if (e.target && e.target.closest && e.target.closest('#tab-inicio [data-top-kpi-toggle]')) {
+          state._drilldownTarget = 'TOP';
+        }
       }, true);
 
     })();
