@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.47" />
-  <meta name="app-notes" content="Alpha 47: Gasto Puntual separado del Presupuesto Mensual (solo impacta en Flujo de Caja y Saldos Reales)." />
+  <meta name="app-build" content="2.6.0-alpha.52" />
+  <meta name="app-notes" content="Alpha 52: Navegacion interactiva por niveles con Volver en el desglose de Flujo de Inicio (Egresos -> Subtarjetas -> Movimientos)." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -871,8 +871,19 @@
       body:not(.force-mobile-view) #homePcBudgetPill .text-\[10px\] {
         font-size: 0.7rem !important;
       }
-      body:not(.force-mobile-view) #homeBalanceKpiRow > * {
+      body:not(.force-mobile-view) #homeBalanceKpiRow > *,
+      body:not(.force-mobile-view) #homeFlujoKpiRow > * {
         padding: 0.65rem 0.9rem !important;
+      }
+      body:not(.force-mobile-view) #homeFlujoIngTotal,
+      body:not(.force-mobile-view) #homeFlujoEgrTotal,
+      body:not(.force-mobile-view) #homeFlujoSavTotal {
+        font-size: 1.15rem !important;
+        line-height: 1.45rem !important;
+      }
+      body:not(.force-mobile-view) #homeFlujoKpiRow .text-\[10px\] {
+        font-size: 0.75rem !important;
+        line-height: 1.05rem !important;
       }
       body:not(.force-mobile-view)[data-mod-personal="0"] #homeBalanceKpiRow {
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
@@ -1568,7 +1579,13 @@
 
             <div id="homeSaldoCluster" class="w-full flex flex-wrap items-center justify-between gap-2.5 order-3">
               <div>
-                <div id="homeSaldoLabel" class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Saldo Disponible</div>
+                <div class="flex items-center gap-2 flex-wrap">
+                  <div id="homeSaldoLabel" class="text-[11px] font-bold uppercase tracking-wide text-slate-400">Saldo Disponible</div>
+                  <div id="homeBalanceModeSwitch" class="hidden inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-[10px] font-bold">
+                    <button type="button" id="homeBalModeOptPres" data-set-home-bal-mode="PRESUPUESTO" class="px-2 py-0.5 rounded-md transition bg-[#0A2558] text-white">Presupuesto</button>
+                    <button type="button" id="homeBalModeOptFlujo" data-set-home-bal-mode="FLUJO" class="px-2 py-0.5 rounded-md transition text-slate-600 hover:text-slate-900">Flujo</button>
+                  </div>
+                </div>
                 <div id="homeSaldoMes" class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900 mt-0.5">$0</div>
               </div>
               <div id="homePcBudgetPill" class="inline-flex items-center gap-2.5 sm:gap-3 px-3 sm:px-3.5 py-1.5 rounded-2xl bg-slate-50 border border-slate-200/80 text-[10.5px] sm:text-[11px] shrink-0"></div>
@@ -1616,6 +1633,36 @@
               <div id="homePersonalesTotal" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
               <div id="homePersonalesDetail" class="text-[10px] font-semibold text-amber-800/90 truncate">Solo registro</div>
             </div>
+          </div>
+
+          <!-- Grid KPIs exclusivo modo FLUJO DE CAJA: Ingresos, Egresos, Ahorros (desplegables en 2 niveles) -->
+          <div id="homeFlujoKpiRow" class="hidden grid grid-cols-2 sm:grid-cols-3 gap-2 pt-1">
+            <button type="button" id="homeFlujoIngBtn" data-top-kpi-toggle="FLUJO_ING" class="text-left p-2.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/60 border border-emerald-200/80 transition active:scale-95">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase text-emerald-800 truncate">Ingresos</span>
+                <span id="homeFlujoIngChev" class="text-[9px] font-bold text-emerald-700 shrink-0">▶</span>
+              </div>
+              <div id="homeFlujoIngTotal" class="text-xs sm:text-sm font-extrabold text-emerald-800 mt-0.5 truncate">$0</div>
+              <div id="homeFlujoIngSub" class="text-[10px] font-semibold text-emerald-700/90 truncate">Sueldo y otros</div>
+            </button>
+
+            <button type="button" id="homeFlujoEgrBtn" data-top-kpi-toggle="FLUJO_EGR" class="text-left p-2.5 rounded-2xl bg-rose-50/70 hover:bg-rose-100/60 border border-rose-200/80 transition active:scale-95">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase text-rose-800 truncate">Egresos</span>
+                <span id="homeFlujoEgrChev" class="text-[9px] font-bold text-rose-700 shrink-0">▶</span>
+              </div>
+              <div id="homeFlujoEgrTotal" class="text-xs sm:text-sm font-extrabold text-rose-800 mt-0.5 truncate">$0</div>
+              <div id="homeFlujoEgrSub" class="text-[10px] font-semibold text-rose-700/90 truncate">Todos los egresos</div>
+            </button>
+
+            <button type="button" id="homeFlujoSavBtn" data-top-kpi-toggle="FLUJO_SAV" class="col-span-2 sm:col-span-1 text-left p-2.5 rounded-2xl bg-sky-50/70 hover:bg-sky-100/60 border border-sky-200/80 transition active:scale-95">
+              <div class="flex items-center justify-between gap-1">
+                <span class="text-[10px] font-bold uppercase text-sky-900 truncate">Ahorros</span>
+                <span id="homeFlujoSavChev" class="text-[9px] font-bold text-sky-800 shrink-0">▶</span>
+              </div>
+              <div id="homeFlujoSavTotal" class="text-xs sm:text-sm font-extrabold text-sky-900 mt-0.5 truncate">$0</div>
+              <div id="homeFlujoSavSub" class="text-[10px] font-semibold text-sky-800/90 truncate">Transferido en el mes</div>
+            </button>
           </div>
 
           <!-- Panel desplegable de detalle de Gastos Fijos y Supermercado en Inicio -->
@@ -2525,7 +2572,7 @@
             <form id="addSalaryDistCatForm" class="grid grid-cols-12 gap-2 text-xs bg-slate-50 border border-slate-200 rounded-xl p-2.5">
               <input type="text" id="newDistCatName" placeholder="Nueva categoría (ej. Inversión...)" required class="col-span-8 rounded-lg border border-slate-300 px-2.5 py-1.5 text-xs bg-white" />
               <div class="col-span-4 flex items-center gap-1">
-                <input type="number" id="newDistCatPct" min="0" max="100" step="0.5" placeholder="%" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white font-bold text-right" />
+                <input type="number" id="newDistCatPct" min="0" max="100" step="0.01" inputmode="decimal" placeholder="%" required class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white font-bold text-right" />
                 <span class="font-bold text-slate-600">%</span>
               </div>
               <label class="col-span-7 inline-flex items-center gap-1.5 px-2 py-1.5 rounded-lg bg-rose-50 border border-rose-200 text-rose-900 text-[11px] font-semibold cursor-pointer">
@@ -3200,6 +3247,10 @@
               </div>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <div>
+                <label for="loanFechaInicio" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Fecha de inicio (1ª cuota)</label>
+                <input type="date" id="loanFechaInicio" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white" />
+              </div>
               <div>
                 <label for="loanDiaVenc" class="block text-[11px] font-bold text-slate-600 uppercase mb-1">Día de Vencimiento</label>
                 <input type="number" id="loanDiaVenc" min="1" max="31" value="5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm" />
@@ -6616,6 +6667,21 @@
       }
       if (ingChev) ingChev.textContent = mode === 'ING' ? '▼' : '▶';
       if (persChev) persChev.textContent = mode === 'PERS' ? '▼' : '▶';
+      const fIngBtn = document.getElementById('homeFlujoIngBtn');
+      const fEgrBtn = document.getElementById('homeFlujoEgrBtn');
+      const fSavBtn = document.getElementById('homeFlujoSavBtn');
+      const fIngChev = document.getElementById('homeFlujoIngChev');
+      const fEgrChev = document.getElementById('homeFlujoEgrChev');
+      const fSavChev = document.getElementById('homeFlujoSavChev');
+      if (fIngBtn) fIngBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' + (mode === 'FLUJO_ING' ? 'bg-emerald-100/90 border-emerald-500 ring-2 ring-emerald-500/25 shadow-sm' : 'bg-emerald-50/70 hover:bg-emerald-100/60 border-emerald-200/80');
+      if (fEgrBtn) fEgrBtn.className = 'text-left p-2.5 rounded-2xl border transition active:scale-95 ' + (mode === 'FLUJO_EGR' ? 'bg-rose-100/90 border-rose-500 ring-2 ring-rose-500/25 shadow-sm' : 'bg-rose-50/70 hover:bg-rose-100/60 border-rose-200/80');
+      if (fSavBtn) {
+        const isSavHidden = fSavBtn.classList.contains('hidden');
+        fSavBtn.className = (isSavHidden ? 'hidden ' : '') + 'col-span-2 sm:col-span-1 text-left p-2.5 rounded-2xl border transition active:scale-95 ' + (mode === 'FLUJO_SAV' ? 'bg-sky-100/90 border-sky-500 ring-2 ring-sky-500/25 shadow-sm' : 'bg-sky-50/70 hover:bg-sky-100/60 border-sky-200/80');
+      }
+      if (fIngChev) fIngChev.textContent = mode === 'FLUJO_ING' ? '▼' : '▶';
+      if (fEgrChev) fEgrChev.textContent = mode === 'FLUJO_EGR' ? '▼' : '▶';
+      if (fSavChev) fSavChev.textContent = mode === 'FLUJO_SAV' ? '▼' : '▶';
 
       const showDrillGuide = !isDrilldownGuideDismissed();
 
@@ -6628,6 +6694,228 @@
 
       panel.classList.remove('hidden');
       const monthLabel = String(curM || '').slice(0, 7);
+
+      if (mode === 'FLUJO_EGR' || mode === 'FLUJO_ING' || mode === 'FLUJO_SAV') {
+        const curYM = String(curM || '').slice(0, 7);
+        const cfM = computeCashFlowForMonthBucket(curM, b);
+        const subKey = window._activeHomeFlujoSub || '';
+        const leafKey = window._activeHomeFlujoLeaf || '';
+        const modsF = (state.appProfile && state.appProfile.modules) ? state.appProfile.modules : {};
+        const hasPersF = (modsF.personal !== false);
+        const hasLoansF = (modsF.loans !== false);
+
+        const buildHeader = function(title, totalText, totalCls, backTarget) {
+          const backBtn = backTarget
+            ? '<button type="button" data-flujo-back="' + escapeHtml(backTarget) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-200 text-[11px] font-bold text-[#0A2558] transition">‹ Volver</button>'
+            : '';
+          return '<div class="flex flex-wrap items-center justify-between gap-2 pb-2 border-b border-slate-200/80">' +
+            '<div class="flex items-center gap-2 min-w-0">' + backBtn + '<span class="text-xs font-extrabold text-slate-800 truncate">' + escapeHtml(title) + '</span></div>' +
+            '<span class="text-xs font-extrabold shrink-0 ' + totalCls + '">' + escapeHtml(totalText) + '</span>' +
+          '</div>';
+        };
+
+        const buildNavCard = function(attrName, key, label, amt, accentCls, subNote) {
+          return '<button type="button" ' + attrName + '="' + escapeHtml(key) + '" class="text-left p-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 hover:border-[#0A2558]/40 transition shadow-2xs">' +
+            '<div class="flex items-center justify-between gap-1">' +
+              '<span class="text-[10px] font-bold uppercase text-slate-500 truncate">' + escapeHtml(label) + '</span>' +
+              '<span class="text-[10px] font-bold text-slate-400 shrink-0">›</span>' +
+            '</div>' +
+            '<div class="text-sm font-extrabold mt-0.5 truncate ' + accentCls + '">' + formatCLP(amt) + '</div>' +
+            (subNote ? '<div class="text-[10px] text-slate-500 truncate mt-0.5">' + escapeHtml(subNote) + '</div>' : '') +
+          '</button>';
+        };
+
+        const renderMovRows = function(movList, signPrefix, amtCls, emptyMsg) {
+          if (!movList.length) {
+            return '<div class="text-xs text-slate-500 py-3 text-center bg-white rounded-xl border border-slate-200">' + escapeHtml(emptyMsg) + '</div>';
+          }
+          return '<div class="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200 px-3 py-1 max-h-64 overflow-y-auto">' +
+            movList.map(function(m) {
+              const metaParts = [String(m.fecha_compra || '').slice(0, 10)];
+              if (m.persona && m.persona !== 'Presupuesto' && m.persona !== 'Familiar') metaParts.push(m.persona);
+              if (m.tarjeta && m.tarjeta !== 'No aplica') metaParts.push(m.tarjeta);
+              if (m.texto_cuotas && m.texto_cuotas !== 'Sin cuotas') metaParts.push(m.texto_cuotas);
+              return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
+                '<div class="min-w-0">' +
+                  '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || m.categoria || 'Movimiento') + '</div>' +
+                  '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(metaParts.join(' · ')) + '</div>' +
+                '</div>' +
+                '<div class="font-extrabold shrink-0 ' + amtCls + '">' + signPrefix + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
+              '</div>';
+            }).join('') +
+          '</div>';
+        };
+
+        const renderGroupedDrill = function(groupTitle, parentBackLbl, movs, keyFn, signPrefix, accentCls, emptyMsg) {
+          const map = {};
+          movs.forEach(function(m) {
+            const k = keyFn(m) || 'Otros';
+            if (!map[k]) map[k] = { sum: 0, list: [] };
+            map[k].sum += Math.abs(Number(m.monto || 0));
+            map[k].list.push(m);
+          });
+          const keys = Object.keys(map).sort(function(a, b2) { return map[b2].sum - map[a].sum; });
+          const totAll = movs.reduce(function(acc, m) { return acc + Math.abs(Number(m.monto || 0)); }, 0);
+
+          if (leafKey && map[leafKey]) {
+            const listLeaf = map[leafKey].list.slice().sort(function(a, b2) { return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || '')); });
+            panel.innerHTML =
+              buildHeader(groupTitle + ' · ' + leafKey, signPrefix + formatCLP(map[leafKey].sum), accentCls, 'SUB') +
+              renderMovRows(listLeaf, signPrefix, accentCls, emptyMsg);
+            return;
+          }
+
+          panel.innerHTML =
+            buildHeader(groupTitle + ' (' + curYM + ')', 'Total: ' + signPrefix + formatCLP(totAll), accentCls, 'ROOT') +
+            (keys.length
+              ? '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">' +
+                  keys.map(function(k) {
+                    const cnt = map[k].list.length;
+                    return buildNavCard('data-flujo-leaf', k, k, map[k].sum, accentCls, cnt + (cnt === 1 ? ' movimiento' : ' movimientos'));
+                  }).join('') +
+                '</div>'
+              : '<div class="text-xs text-slate-500 py-3 text-center bg-white rounded-xl border border-slate-200">' + escapeHtml(emptyMsg) + '</div>');
+        };
+
+        // === EGRESOS ===
+        if (mode === 'FLUJO_EGR') {
+          if (subKey === 'EGR_GF') {
+            const gfMovs = (state.movimientos || []).filter(function(m) {
+              return m && m.tipo_movimiento === 'Gasto' && String(m.mes_imputacion || '').slice(0, 7) === curYM && resolveBudgetGroupClient('Gasto', m.categoria) === 'Gastos Fijos' && m.categoria !== 'Crédito / Préstamo' && m.pago_subtipo !== 'CREDITO_PRESTAMO';
+            });
+            renderGroupedDrill('Gastos Fijos', 'Egresos', gfMovs, function(m) { return String(m.categoria || 'Gasto fijo'); }, '-', 'text-slate-900', 'Sin gastos fijos este mes.');
+            return;
+          }
+          if (subKey === 'EGR_SUP') {
+            const supMovs = (state.movimientos || []).filter(function(m) {
+              return m && m.tipo_movimiento === 'Gasto' && String(m.mes_imputacion || '').slice(0, 7) === curYM && resolveBudgetGroupClient('Gasto', m.categoria) === 'Supermercado';
+            });
+            renderGroupedDrill('Alimentación', 'Egresos', supMovs, function(m) { return String(m.detalle || 'Alimentación').split(' — ')[0].trim(); }, '-', 'text-slate-900', 'Sin gastos de alimentación este mes.');
+            return;
+          }
+          if (subKey === 'EGR_PUNT') {
+            const puntMovs = (state.movimientos || []).filter(function(m) {
+              return m && m.tipo_movimiento === 'Gasto' && String(m.mes_imputacion || '').slice(0, 7) === curYM && resolveBudgetGroupClient('Gasto', m.categoria) === 'Puntual';
+            });
+            renderGroupedDrill('Gasto Puntual', 'Egresos', puntMovs, function(m) { return String(m.detalle || m.categoria || 'Gasto puntual').split(' — ')[0].trim(); }, '-', 'text-slate-900', 'Sin gastos puntuales este mes.');
+            return;
+          }
+          if (subKey === 'EGR_CRED') {
+            const credMovs = (state.movimientos || []).filter(function(m) {
+              return m && m.tipo_movimiento === 'Gasto' && String(m.mes_imputacion || '').slice(0, 7) === curYM && (m.grupo_presupuesto === 'Créditos' || m.categoria === 'Crédito / Préstamo' || m.pago_subtipo === 'CREDITO_PRESTAMO');
+            });
+            renderGroupedDrill('Créditos', 'Egresos', credMovs, function(m) { return String(m.pago_destino || m.detalle || 'Crédito').replace(/^Pago\s+/i, '').trim(); }, '-', 'text-slate-900', 'Sin pagos de créditos este mes.');
+            return;
+          }
+          if (subKey === 'EGR_PERS') {
+            const persMovs = (state.movimientos || []).filter(function(m) {
+              return m && m.tipo_movimiento === 'Gasto' && String(m.mes_imputacion || '').slice(0, 7) === curYM && m.categoria === 'Gasto personal';
+            });
+            renderGroupedDrill('Gastos Personales', 'Egresos', persMovs, function(m) { return String(m.persona || 'Personal'); }, '-', 'text-amber-800', 'Sin gastos personales este mes.');
+            return;
+          }
+          if (subKey === 'EGR_DIST') {
+            panel.innerHTML =
+              buildHeader('Asignación Distribuidor (' + curYM + ')', formatCLP(cfM.totalDistEgresos || 0), 'text-slate-900', 'ROOT') +
+              '<div class="text-xs text-slate-600 bg-white rounded-xl border border-slate-200 p-3">Asignación configurada en Distribuidor de Sueldo como egreso del flujo de caja: <strong>' + formatCLP(cfM.totalDistEgresos || 0) + '</strong>.</div>';
+            return;
+          }
+
+          const egrCards = [
+            buildNavCard('data-flujo-sub', 'EGR_GF', 'Gastos Fijos', cfM.egGf || 0, 'text-slate-900', 'Ver categorías'),
+            buildNavCard('data-flujo-sub', 'EGR_SUP', 'Alimentación', cfM.egSup || 0, 'text-slate-900', 'Ver comercios'),
+            buildNavCard('data-flujo-sub', 'EGR_PUNT', 'Gasto Puntual', cfM.egPuntual || 0, 'text-slate-900', 'Ver conceptos')
+          ];
+          if (hasLoansF) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_CRED', 'Créditos', cfM.egCreditos || 0, 'text-slate-900', 'Ver créditos'));
+          if (hasPersF) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_PERS', 'Gastos Personales', cfM.egComprasPersonales || 0, 'text-amber-800', 'Ver por persona'));
+          if (Number(cfM.totalDistEgresos || 0) > 0) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_DIST', 'Asig. Distribuidor', cfM.totalDistEgresos || 0, 'text-slate-700', 'Pago G. Pers.'));
+
+          panel.innerHTML =
+            buildHeader('Desglose de Egresos (' + curYM + ')', 'Total: ' + formatCLP(cfM.totalEgresos || 0), 'text-rose-700', '') +
+            '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">' + egrCards.join('') + '</div>';
+          return;
+        }
+
+        // === INGRESOS ===
+        if (mode === 'FLUJO_ING') {
+          if (subKey === 'ING_SUELDO') {
+            panel.innerHTML =
+              buildHeader('Sueldo (' + curYM + ')', '+' + formatCLP(cfM.sueldoMes || 0), 'text-emerald-700', 'ROOT') +
+              '<div class="text-xs text-slate-600 bg-white rounded-xl border border-slate-200 p-3">Sueldo registrado para el mes activo: <strong class="text-emerald-700">+' + formatCLP(cfM.sueldoMes || 0) + '</strong>.</div>';
+            return;
+          }
+          if (subKey === 'ING_DEV') {
+            const devMovs = (state.movimientos || []).filter(function(m) {
+              return m && m.tipo_movimiento === 'Ingreso' && String(m.mes_imputacion || '').slice(0, 7) === curYM && String(m.tipo_ingreso || '') === 'Devolución gasto personal';
+            });
+            renderGroupedDrill('Devoluciones Personales', 'Ingresos', devMovs, function(m) { return String(m.persona || 'Personal'); }, '+', 'text-emerald-700', 'Sin devoluciones personales este mes.');
+            return;
+          }
+          if (subKey === 'ING_EXTRA' || subKey === 'ING_REEMB' || subKey === 'ING_CASH') {
+            const lblM = subKey === 'ING_EXTRA' ? 'Ingreso Extra / Otros' : (subKey === 'ING_REEMB' ? 'Reembolso' : 'Cashback');
+            const targetTi = subKey === 'ING_EXTRA' ? 'Ingreso' : (subKey === 'ING_REEMB' ? 'Reembolso' : 'Cashback');
+            const listM = (state.movimientos || []).filter(function(m) {
+              return m && m.tipo_movimiento === 'Ingreso' && String(m.mes_imputacion || '').slice(0, 7) === curYM && String(m.tipo_ingreso || '') === targetTi;
+            }).sort(function(a, b2) { return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || '')); });
+            const totM = listM.reduce(function(acc, m) { return acc + Math.abs(Number(m.monto || 0)); }, 0);
+            panel.innerHTML =
+              buildHeader(lblM + ' (' + curYM + ')', '+' + formatCLP(totM), 'text-emerald-700', 'ROOT') +
+              renderMovRows(listM, '+', 'text-emerald-700', 'Sin movimientos en ' + lblM + ' este mes.');
+            return;
+          }
+
+          const ingCards = [
+            buildNavCard('data-flujo-sub', 'ING_SUELDO', 'Sueldo', cfM.sueldoMes || 0, 'text-emerald-700', 'Distribuidor / Registro'),
+            buildNavCard('data-flujo-sub', 'ING_EXTRA', 'Extra / Otros', Number(b.otros_ingresos || 0), 'text-emerald-700', 'Ver movimientos'),
+            buildNavCard('data-flujo-sub', 'ING_REEMB', 'Reembolso', Number(b.devolucion_familiar || 0), 'text-emerald-700', 'Ver movimientos'),
+            buildNavCard('data-flujo-sub', 'ING_CASH', 'Cashback', Number(b.cashback || 0), 'text-emerald-700', 'Ver movimientos')
+          ];
+          if (hasPersF) ingCards.push(buildNavCard('data-flujo-sub', 'ING_DEV', 'Devoluciones Pers.', cfM.devPersonales || 0, 'text-emerald-700', 'Ver por persona'));
+
+          panel.innerHTML =
+            buildHeader('Desglose de Ingresos (' + curYM + ')', 'Total: +' + formatCLP(cfM.totalIngresos || 0), 'text-emerald-700', '') +
+            '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">' + ingCards.join('') + '</div>';
+          return;
+        }
+
+        // === AHORROS ===
+        if (mode === 'FLUJO_SAV') {
+          const savMovsAll = (state.movimientos || []).filter(function(m) {
+            return m && String(m.mes_imputacion || '').slice(0, 7) === curYM && (m.tipo_movimiento === 'Ahorro' || m.grupo_presupuesto === 'Ahorro' || m.categoria === 'Ahorro' || m.categoria === 'AHORRO_CUENTA');
+          });
+          if (subKey.indexOf('SAV::') === 0) {
+            const targetSn = subKey.slice(5);
+            const listS = savMovsAll.filter(function(m) {
+              const sn = (typeof resolveSavingsCategoryForMov === 'function') ? resolveSavingsCategoryForMov(m) : (m.categoria || 'Ahorro');
+              return sn === targetSn;
+            }).sort(function(a, b2) { return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || '')); });
+            const totS = listS.reduce(function(acc, m) { return acc + Number(m.monto || 0); }, 0);
+            panel.innerHTML =
+              buildHeader(targetSn + ' (' + curYM + ')', formatCLP(totS), 'text-sky-900', 'ROOT') +
+              renderMovRows(listS, '', 'text-sky-800', 'Sin movimientos en esta cuenta de ahorro.');
+            return;
+          }
+          const savByName = {};
+          savMovsAll.forEach(function(m) {
+            const sn = (typeof resolveSavingsCategoryForMov === 'function') ? resolveSavingsCategoryForMov(m) : (m.categoria || 'Ahorro');
+            if (!savByName[sn]) savByName[sn] = { sum: 0, cnt: 0 };
+            savByName[sn].sum += Number(m.monto || 0);
+            savByName[sn].cnt++;
+          });
+          const savKeys = Object.keys(savByName).sort();
+          panel.innerHTML =
+            buildHeader('Desglose de Ahorros (' + curYM + ')', 'Total: ' + formatCLP(cfM.ahorroEnBolsillos || 0), 'text-sky-900', '') +
+            (savKeys.length
+              ? '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">' +
+                  savKeys.map(function(sn) {
+                    const cnt = savByName[sn].cnt;
+                    return buildNavCard('data-flujo-sub', 'SAV::' + sn, sn, savByName[sn].sum, 'text-sky-900', cnt + (cnt === 1 ? ' movimiento' : ' movimientos'));
+                  }).join('') +
+                '</div>'
+              : '<div class="text-xs text-slate-500 py-3 text-center bg-white rounded-xl border border-slate-200">Sin aportes ni retiros de ahorro en este mes.</div>');
+          return;
+        }
+      }
 
       if (mode === 'PERS') {
         const curYM = String(curM || '').slice(0, 7);
@@ -8905,10 +9193,10 @@
         .map(function(p) { return p.nombre; });
       const sumEnabled = enabledNames.reduce(function(acc, n) { return acc + Number(shareMap[n].pct || 0); }, 0);
       if (enabledNames.length > 0 && sumEnabled === 0) {
-        const eq = Math.round((100 / enabledNames.length) * 10) / 10;
+        const eq = Math.round((100 / enabledNames.length) * 100) / 100;
         enabledNames.forEach(function(n, idx) {
           shareMap[n].pct = (idx === enabledNames.length - 1)
-            ? Math.max(0, Math.round((100 - eq * (enabledNames.length - 1)) * 10) / 10)
+            ? Math.max(0, Math.round((100 - eq * (enabledNames.length - 1)) * 100) / 100)
             : eq;
         });
       }
@@ -9338,7 +9626,7 @@
       const totalAssignedPre = distItems.reduce(function(acc, it) { return acc + computeDistItemAssignedCLP(it, activeSalary); }, 0);
       const totalPctDist = (activeSalary > 0)
         ? (Math.round((totalAssignedPre / activeSalary) * 1000) / 10)
-        : (Math.round(distItems.reduce(function(acc, it) { return acc + (it.mode === 'FIXED' ? 0 : Number(it.pct || 0)); }, 0) * 10) / 10);
+        : (Math.round(distItems.reduce(function(acc, it) { return acc + (it.mode === 'FIXED' ? 0 : Number(it.pct || 0)); }, 0) * 100) / 100);
       const diffAvailableCLP = Math.round(activeSalary - totalAssignedPre);
       const distBadgeEl = document.getElementById('salaryDistTotalBadge');
       if (distBadgeEl) {
@@ -9346,11 +9634,11 @@
           distBadgeEl.className = 'w-full px-3 py-1.5 rounded-xl text-xs font-extrabold bg-emerald-100 text-emerald-900 border border-emerald-300';
           distBadgeEl.textContent = '✓ Distribuido: 100% (' + formatCLP(activeSalary) + ')';
         } else if (diffAvailableCLP > 50 || (activeSalary === 0 && totalPctDist < 100)) {
-          const remPct = Math.max(0, Math.round((100 - totalPctDist) * 10) / 10);
+          const remPct = Math.max(0, Math.round((100 - totalPctDist) * 100) / 100);
           distBadgeEl.className = 'w-full px-3 py-1.5 rounded-xl text-xs font-extrabold bg-amber-100 text-amber-900 border border-amber-300';
           distBadgeEl.textContent = '⚠️ Asignado: ' + totalPctDist + '% • Disponible sin asignar: ' + formatCLP(diffAvailableCLP) + ' (' + remPct + '%)';
         } else {
-          const excPct = Math.round((totalPctDist - 100) * 10) / 10;
+          const excPct = Math.round((totalPctDist - 100) * 100) / 100;
           distBadgeEl.className = 'w-full px-3 py-1.5 rounded-xl text-xs font-extrabold bg-rose-100 text-rose-900 border border-rose-300';
           distBadgeEl.textContent = '⚠️ Excedido: ' + totalPctDist + '% (Sobrepasa en ' + formatCLP(Math.abs(diffAvailableCLP)) + ' / +' + excPct + '%)';
         }
@@ -9412,7 +9700,7 @@
 
           const valueInputHtml = (itemMode === 'VARIABLE')
             ? ('<div class="inline-flex items-center gap-0.5">' +
-                '<input type="number" inputmode="decimal" data-dist-idx="' + idx + '" value="' + pct + '" min="0" max="100" step="0.5" class="dist-pct-input w-14 rounded-lg border border-slate-300 px-1.5 py-1 text-right font-extrabold text-slate-900 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-teal-600" />' +
+                '<input type="number" inputmode="decimal" data-dist-idx="' + idx + '" value="' + pct + '" min="0" max="100" step="0.01" class="dist-pct-input w-16 rounded-lg border border-slate-300 px-1.5 py-1 text-right font-extrabold text-slate-900 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-teal-600" />' +
                 '<span class="font-bold text-slate-500 text-[10px]">%</span>' +
               '</div>')
             : ('<div class="inline-flex items-center gap-0.5">' +
@@ -9466,7 +9754,7 @@
           sumPersonFixedCLP += Number(sc.fixedAmount || 0);
         }
       });
-      sumPersonPct = Math.round(sumPersonPct * 10) / 10;
+      sumPersonPct = Math.round(sumPersonPct * 100) / 100;
 
       const sumPersonBadge = document.getElementById('personalDistSumPctBadge');
       if (sumPersonBadge) {
@@ -9508,7 +9796,7 @@
           const inputControlHtml = (pDistMode === 'VARIABLE')
             ? ('<div class="flex items-center gap-1 text-xs">' +
                 '<span class="text-[11px] text-slate-500 font-semibold">% en categoría:</span>' +
-                '<input type="number" data-pdist-pct="' + escapeHtml(p.nombre) + '" value="' + pPct + '" min="0" max="100" step="1" ' + (!isEn ? 'disabled' : '') + ' class="pdist-pct-input w-16 rounded-lg border border-slate-300 px-2 py-1 text-right font-extrabold text-slate-900 bg-white" />' +
+                '<input type="number" data-pdist-pct="' + escapeHtml(p.nombre) + '" value="' + pPct + '" min="0" max="100" step="0.01" inputmode="decimal" ' + (!isEn ? 'disabled' : '') + ' class="pdist-pct-input w-16 rounded-lg border border-slate-300 px-2 py-1 text-right font-extrabold text-slate-900 bg-white" />' +
                 '<span class="font-bold text-slate-700">%</span>' +
               '</div>')
             : ('<div class="flex items-center gap-1 text-xs">' +
@@ -13751,10 +14039,10 @@
               .filter(function(p) { return shareMap[p.nombre] && shareMap[p.nombre].enabled !== false; })
               .map(function(p) { return p.nombre; });
             if (enabledNames.length > 0) {
-              const eq = Math.round((100 / enabledNames.length) * 10) / 10;
+              const eq = Math.round((100 / enabledNames.length) * 100) / 100;
               enabledNames.forEach(function(n, i) {
                 shareMap[n].pct = (i === enabledNames.length - 1)
-                  ? Math.max(0, Math.round((100 - eq * (enabledNames.length - 1)) * 10) / 10)
+                  ? Math.max(0, Math.round((100 - eq * (enabledNames.length - 1)) * 100) / 100)
                   : eq;
               });
               renderAllViews();
@@ -18320,15 +18608,15 @@
           const share = currentVarSum > 0
             ? (Math.max(0, Number(it.pct || 0)) / currentVarSum) * targetVarPct
             : (targetVarPct / varItems.length);
-          const rounded = Math.round(share * 10) / 10;
+          const rounded = Math.round(share * 100) / 100;
           it.pct = rounded;
-          running = Math.round((running + rounded) * 10) / 10;
+          running = Math.round((running + rounded) * 100) / 100;
           if (rounded >= largestVal) { largestVal = rounded; largestIdx = idx; }
         });
         // Absorber cualquier 0.1% de redondeo para cuadrar exacto al 100%
-        const dust = Math.round((targetVarPct - running) * 10) / 10;
+        const dust = Math.round((targetVarPct - running) * 100) / 100;
         if (Math.abs(dust) > 0 && varItems[largestIdx]) {
-          varItems[largestIdx].pct = Math.max(0, Math.round((varItems[largestIdx].pct + dust) * 10) / 10);
+          varItems[largestIdx].pct = Math.max(0, Math.round((varItems[largestIdx].pct + dust) * 100) / 100);
         }
         state.savingsConfig.salaryDistItems = distItems;
         saveAllStateInstant(true);
@@ -19184,21 +19472,34 @@
         _ingKpiBtn.classList.toggle('sm:col-span-1', !_hHasPersMod);
       }
 
-      // Saldo principal adaptado logicamente segun si usa Presupuesto por topes o Flujo Real
+      // Saldo principal: soporta Presupuesto, Flujo de Caja (Sueldo + Ingresos - Egresos - Ahorro) o Solo registro
+      const _savedBalMode = (typeof localStorage !== 'undefined' && localStorage.getItem('ff_home_balance_mode_v1') === 'FLUJO') ? 'FLUJO' : 'PRESUPUESTO';
+      const _canShowBalSwitch = _hHasBudget && (Number(_hCf.totalIngresos || 0) > 0 || !(_hProf.modules && _hProf.modules.distributor === false));
+      const _useFlujoHero = (!_hHasBudget && Number(_hCf.totalIngresos || 0) > 0) || (_canShowBalSwitch && _savedBalMode === 'FLUJO');
+
+      const _balSwEl = document.getElementById('homeBalanceModeSwitch');
+      if (_balSwEl) {
+        _balSwEl.classList.toggle('hidden', !_canShowBalSwitch);
+        const _optP = document.getElementById('homeBalModeOptPres');
+        const _optF = document.getElementById('homeBalModeOptFlujo');
+        if (_optP) _optP.className = 'px-2 py-0.5 rounded-md transition ' + (!_useFlujoHero ? 'bg-[#0A2558] text-white' : 'text-slate-600 hover:text-slate-900');
+        if (_optF) _optF.className = 'px-2 py-0.5 rounded-md transition ' + (_useFlujoHero ? 'bg-[#0A2558] text-white' : 'text-slate-600 hover:text-slate-900');
+      }
+
       const saldoLblEl = document.getElementById('homeSaldoLabel');
       const saldoEl = document.getElementById('homeSaldoMes');
       if (saldoEl) {
-        if (_hHasBudget) {
-          if (saldoLblEl) saldoLblEl.textContent = 'Saldo Disponible';
-          saldoEl.textContent = fmtHomeCLP(b.saldo_mes || 0);
-          saldoEl.className = 'text-3xl font-extrabold tracking-tight mt-0.5 ' +
-            (masked ? 'text-slate-800' : ((b.saldo_mes || 0) >= 0 ? 'text-slate-900' : 'text-rose-600'));
-        } else if (Number(_hCf.totalIngresos || 0) > 0) {
-          if (saldoLblEl) saldoLblEl.textContent = 'Saldo Real del Mes';
+        if (_useFlujoHero) {
+          if (saldoLblEl) saldoLblEl.textContent = 'Saldo del Mes (Flujo)';
           const netReal = Number(_hCf.excedenteCajaSinApartar || 0);
           saldoEl.textContent = fmtHomeCLP(netReal);
           saldoEl.className = 'text-3xl font-extrabold tracking-tight mt-0.5 ' +
             (masked ? 'text-slate-800' : (netReal >= 0 ? 'text-slate-900' : 'text-rose-600'));
+        } else if (_hHasBudget) {
+          if (saldoLblEl) saldoLblEl.textContent = 'Saldo Disponible';
+          saldoEl.textContent = fmtHomeCLP(b.saldo_mes || 0);
+          saldoEl.className = 'text-3xl font-extrabold tracking-tight mt-0.5 ' +
+            (masked ? 'text-slate-800' : ((b.saldo_mes || 0) >= 0 ? 'text-slate-900' : 'text-rose-600'));
         } else {
           if (saldoLblEl) saldoLblEl.textContent = 'Total Gastado este Mes';
           const realSpentOnly = (typeof _hCf.gastosRealesMes !== 'undefined') ? Number(_hCf.gastosRealesMes || 0) : (Number(b.gf || 0) + Number(b.sup || 0) + Number(b.puntual || 0) + Number(b.personal_gasto_total || 0));
@@ -19206,6 +19507,23 @@
           saldoEl.className = 'text-3xl font-extrabold tracking-tight mt-0.5 text-slate-900';
         }
       }
+
+      // Alternar fila de glosas: Presupuesto (Gastos Fijos / Alimentación / Ingresos / Personales) vs Flujo (Ingresos / Egresos / Ahorros)
+      const _flujoRowEl = document.getElementById('homeFlujoKpiRow');
+      const _hHasSavMod = !(_hProf.modules && _hProf.modules.savings === false);
+      if (kpiRowEl) kpiRowEl.classList.toggle('hidden', _useFlujoHero);
+      if (_flujoRowEl) {
+        _flujoRowEl.classList.toggle('hidden', !_useFlujoHero);
+        _flujoRowEl.classList.toggle('sm:grid-cols-3', _hHasSavMod);
+        _flujoRowEl.classList.toggle('sm:grid-cols-2', !_hHasSavMod);
+      }
+      const _fSavBtn = document.getElementById('homeFlujoSavBtn');
+      if (_fSavBtn) _fSavBtn.classList.toggle('hidden', !_hHasSavMod);
+      safeSetText('homeFlujoIngTotal', masked ? '$•••••' : ('+' + formatCLP(_hCf.totalIngresos || 0)));
+      safeSetText('homeFlujoIngSub', masked ? 'Sueldo: $•••' : ('Sueldo: ' + formatCLP(_hCf.sueldoMes || 0)));
+      safeSetText('homeFlujoEgrTotal', masked ? '$•••••' : formatCLP(_hCf.totalEgresos || 0));
+      safeSetText('homeFlujoEgrSub', masked ? 'Fijos + Alim + Otros' : ('Fijos: ' + formatCLP(_hCf.egGf || 0) + ' · Alim: ' + formatCLP(_hCf.egSup || 0)));
+      safeSetText('homeFlujoSavTotal', masked ? '$•••••' : formatCLP(_hCf.ahorroEnBolsillos || 0));
 
       // Gastos Fijos
       safeSetText('homeGfConsumo', fmtHomeCLP(b.gf || 0));
@@ -19403,9 +19721,11 @@
         : { totalIngresos: 0, totalEgresos: 0, ahorroEnBolsillos: 0, excedenteCajaSinApartar: 0 };
 
       // 0. Resumen rápido dentro de Balance Mensual (solo PC)
+      const _pcBalMode = (typeof localStorage !== 'undefined' && localStorage.getItem('ff_home_balance_mode_v1') === 'FLUJO') ? 'FLUJO' : 'PRESUPUESTO';
+      const _pcUseFlujoPill = (!_pcHasBud) || (_pcBalMode === 'FLUJO' && (Number(cf.totalIngresos || 0) > 0 || !(_pcProf.modules && _pcProf.modules.distributor === false)));
       const budPill = document.getElementById('homePcBudgetPill');
       if (budPill && b) {
-        if (_pcHasBud) {
+        if (_pcHasBud && !_pcUseFlujoPill) {
           const presTot = Number(b.pres_gf || 0) + Number(b.pres_sup || 0);
           const gastTot = Number(b.gf || 0) + Number(b.sup || 0);
           const pctUsed = presTot > 0 ? Math.round((gastTot / presTot) * 100) : 0;
@@ -19415,11 +19735,15 @@
             '<div class="w-px h-6 bg-slate-200"></div>' +
             '<div class="text-right"><div class="text-[10px] font-bold uppercase text-slate-400">Consumido</div><div class="font-extrabold ' + pctCls + '">' + fmtVal(gastTot) + ' <span class="text-[10px] font-bold">(' + pctUsed + '%)</span></div></div>';
         } else {
-          const pcRealSpent = (typeof cf.gastosRealesMes !== 'undefined') ? Number(cf.gastosRealesMes || 0) : Number(cf.totalEgresos || 0);
+          const pcOutflow = _pcUseFlujoPill ? Number(cf.totalEgresos || 0) : Number(cf.gastosRealesMes || 0);
+          const pcSavAmt = (_pcHasSav && Number(cf.ahorroEnBolsillos || 0) !== 0) ? Number(cf.ahorroEnBolsillos || 0) : 0;
           budPill.innerHTML =
             '<div class="text-right"><div class="text-[10px] font-bold uppercase text-slate-400">Ingresos Mes</div><div class="font-extrabold text-emerald-700">' + fmtVal(cf.totalIngresos || 0) + '</div></div>' +
             '<div class="w-px h-6 bg-slate-200"></div>' +
-            '<div class="text-right"><div class="text-[10px] font-bold uppercase text-slate-400">Gastos Mes</div><div class="font-extrabold text-slate-800">' + fmtVal(pcRealSpent) + '</div></div>';
+            '<div class="text-right"><div class="text-[10px] font-bold uppercase text-slate-400">' + (_pcUseFlujoPill ? 'Egresos Mes' : 'Gastos Mes') + '</div><div class="font-extrabold text-rose-700">' + fmtVal(pcOutflow) + '</div></div>' +
+            (pcSavAmt !== 0
+              ? ('<div class="w-px h-6 bg-slate-200"></div><div class="text-right"><div class="text-[10px] font-bold uppercase text-slate-400">Ahorros</div><div class="font-extrabold text-sky-800">' + fmtVal(pcSavAmt) + '</div></div>')
+              : '');
         }
       }
 
@@ -21745,7 +22069,7 @@
                 const salVal = earns ? Math.max(0, Number(effectiveSalMap[p.nombre] || 0)) : 0;
                 const pctVal = earns ? Math.round(pctMap[p.nombre] || 0) : 0;
                 const customInput = (cfg.mode === 'custom' && earns)
-                  ? '<div class="flex items-center gap-1 mt-1.5"><span class="text-[10px] text-slate-500 font-bold">% Manual:</span><input type="number" min="0" max="100" step="1" data-shared-custom-pct="' + escapeHtml(p.nombre) + '" value="' + Math.round(Number((cfg.customPct && cfg.customPct[p.nombre]) || pctVal)) + '" class="w-16 rounded-lg border border-slate-300 bg-white px-1.5 py-0.5 text-right text-xs font-bold" /><span class="text-xs font-bold text-slate-600">%</span></div>'
+                  ? '<div class="flex items-center gap-1 mt-1.5"><span class="text-[10px] text-slate-500 font-bold">% Manual:</span><input type="number" min="0" max="100" step="0.01" inputmode="decimal" data-shared-custom-pct="' + escapeHtml(p.nombre) + '" value="' + Math.round(Number((cfg.customPct && cfg.customPct[p.nombre]) || pctVal)) + '" class="w-16 rounded-lg border border-slate-300 bg-white px-1.5 py-0.5 text-right text-xs font-bold" /><span class="text-xs font-bold text-slate-600">%</span></div>'
                   : '';
                 const salaryRowHtml = (cfg.mode === 'proportional')
                   ? (hasDistValues
@@ -22077,7 +22401,7 @@
                   '<span class="px-2 py-0.5 rounded-md bg-slate-200/80 text-slate-700 text-[10px] font-bold">' + escapeHtml(l.tipo || 'Crédito') + '</span>' +
                   statusPill +
                 '</div>' +
-                '<div class="text-xs text-slate-500 mt-0.5">' + escapeHtml(l.entidad || 'Entidad financiera') + '</div>' +
+                '<div class="text-xs text-slate-500 mt-0.5">' + escapeHtml(l.entidad || 'Entidad financiera') + (l.fecha_inicio ? (' · Inicio: ' + escapeHtml(l.fecha_inicio)) : '') + '</div>' +
               '</div>' +
               '<div class="text-right">' +
                 '<div class="text-[10px] uppercase font-bold text-slate-400">Cuota referencial</div>' +
@@ -22457,9 +22781,56 @@
             const tipo = document.getElementById('loanTipo').value || 'Consumo';
             const cuota = Math.round(Number(document.getElementById('loanCuota').value || 0));
             const totalC = Math.max(1, parseInt(document.getElementById('loanTotalCuotas').value || '1', 10));
-            const pagadas = Math.min(totalC, Math.max(0, parseInt(document.getElementById('loanPagadas').value || '0', 10)));
+            const fechaInicio = document.getElementById('loanFechaInicio') ? String(document.getElementById('loanFechaInicio').value || '').trim() : '';
+            let pagadas = Math.min(totalC, Math.max(0, parseInt(document.getElementById('loanPagadas').value || '0', 10)));
             const diaV = Math.min(31, Math.max(1, parseInt(document.getElementById('loanDiaVenc').value || '5', 10)));
             const editId = document.getElementById('loanEditId') ? String(document.getElementById('loanEditId').value || '').trim() : '';
+
+            function buildAutoPaidSchedule(startYMD, count, cuotaAmt, dueDay, existingPagos) {
+              const manualList = [];
+              const manualByCuota = {};
+              const manualByYM = {};
+              const rawList = Array.isArray(existingPagos)
+                ? existingPagos
+                : ((existingPagos && typeof existingPagos === 'object')
+                    ? Object.keys(existingPagos).map(function(k) { return existingPagos[k]; })
+                    : []);
+              rawList.forEach(function(p) {
+                if (!p || typeof p !== 'object' || p.origen === 'historico_auto') return;
+                manualList.push(p);
+                if (p.cuota) manualByCuota[Number(p.cuota)] = true;
+                if (p.fecha) manualByYM[String(p.fecha).slice(0, 7)] = true;
+              });
+              if (!startYMD || !/^\d{4}-\d{2}-\d{2}$/.test(startYMD) || count <= 0) {
+                return manualList;
+              }
+              const parts = startYMD.split('-');
+              const sY = parseInt(parts[0], 10);
+              const sM = parseInt(parts[1], 10) - 1;
+              const sD = dueDay || parseInt(parts[2], 10) || 5;
+              const out = manualList.slice();
+              for (let k = 0; k < count; k++) {
+                const cNum = k + 1;
+                if (manualByCuota[cNum]) continue;
+                const targetMonthStart = new Date(sY, sM + k, 1);
+                const lastDayOfMonth = new Date(targetMonthStart.getFullYear(), targetMonthStart.getMonth() + 1, 0).getDate();
+                const dayClamped = Math.min(sD, lastDayOfMonth);
+                const yStr = String(targetMonthStart.getFullYear());
+                const mStr = String(targetMonthStart.getMonth() + 1).padStart(2, '0');
+                const dStr = String(dayClamped).padStart(2, '0');
+                const ym = yStr + '-' + mStr;
+                if (manualByYM[ym]) continue;
+                out.push({
+                  cuota: cNum,
+                  fecha: yStr + '-' + mStr + '-' + dStr,
+                  monto: cuotaAmt,
+                  medio_pago: 'Histórico previo',
+                  origen: 'historico_auto'
+                });
+              }
+              out.sort(function(a, b2) { return String(b2.fecha || '').localeCompare(String(a.fecha || '')); });
+              return out;
+            }
             if (!nombre || cuota <= 0) return;
 
             if (editId) {
@@ -22472,8 +22843,12 @@
                 existing.total_cuotas = totalC;
                 existing.cuotas_pagadas = pagadas;
                 existing.dia_vencimiento = diaV;
+                existing.fecha_inicio = fechaInicio;
                 existing.categoria = 'Crédito / Préstamo';
                 existing.estado = pagadas >= totalC ? 'pagado' : 'activo';
+                if (fechaInicio && pagadas > 0) {
+                  existing.pagos = buildAutoPaidSchedule(fechaInicio, pagadas, cuota, diaV, existing.pagos);
+                }
               }
               if (document.getElementById('loanEditId')) document.getElementById('loanEditId').value = '';
               if (document.getElementById('loanFormTitle')) document.getElementById('loanFormTitle').textContent = 'Agregar Crédito o Préstamo';
@@ -22496,9 +22871,10 @@
                 total_cuotas: totalC,
                 cuotas_pagadas: pagadas,
                 dia_vencimiento: diaV,
+                fecha_inicio: fechaInicio,
                 categoria: 'Crédito / Préstamo',
                 estado: pagadas >= totalC ? 'pagado' : 'activo',
-                pagos: []
+                pagos: (fechaInicio && pagadas > 0) ? buildAutoPaidSchedule(fechaInicio, pagadas, cuota, diaV, []) : []
               });
               addLoanForm.reset();
               if (document.getElementById('loanPagadas')) document.getElementById('loanPagadas').value = '0';
@@ -22549,6 +22925,7 @@
               if (document.getElementById('loanTotalCuotas')) document.getElementById('loanTotalCuotas').value = String(loan.total_cuotas || 1);
               if (document.getElementById('loanPagadas')) document.getElementById('loanPagadas').value = String(loan.cuotas_pagadas || 0);
               if (document.getElementById('loanDiaVenc')) document.getElementById('loanDiaVenc').value = String(loan.dia_vencimiento || 5);
+              if (document.getElementById('loanFechaInicio')) document.getElementById('loanFechaInicio').value = loan.fecha_inicio || '';
               if (document.getElementById('loanFormTitle')) document.getElementById('loanFormTitle').textContent = 'Editar Crédito o Préstamo';
               if (document.getElementById('btnSaveLoanForm')) document.getElementById('btnSaveLoanForm').textContent = 'Guardar cambios';
               if (document.getElementById('btnCancelLoanEdit')) document.getElementById('btnCancelLoanEdit').classList.remove('hidden');
@@ -23939,6 +24316,91 @@
           renderTopKpiDrilldown(b0, state.selectedMonth);
         }
       }, true);
+
+
+      // Autocalcular cuotas ya pagadas y día de vencimiento al elegir Fecha de inicio del crédito
+      const _loanStartEl = document.getElementById('loanFechaInicio');
+      if (_loanStartEl) {
+        _loanStartEl.addEventListener('change', function() {
+          const val = String(_loanStartEl.value || '').trim();
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(val)) return;
+          const parts = val.split('-');
+          const sY = parseInt(parts[0], 10);
+          const sM = parseInt(parts[1], 10);
+          const sD = parseInt(parts[2], 10);
+          const diaEl = document.getElementById('loanDiaVenc');
+          if (diaEl && sD >= 1 && sD <= 31) diaEl.value = String(sD);
+
+          const todayStr = (typeof getChileDateAndMonth === 'function') ? getChileDateAndMonth().todayYMD : new Date().toISOString().slice(0, 10);
+          const tParts = todayStr.split('-');
+          const tY = parseInt(tParts[0], 10);
+          const tM = parseInt(tParts[1], 10);
+          const tD = parseInt(tParts[2], 10);
+          let elapsed = (tY - sY) * 12 + (tM - sM) + (tD >= sD ? 1 : 0);
+          if (elapsed < 0) elapsed = 0;
+          const totEl = document.getElementById('loanTotalCuotas');
+          const maxTot = totEl && Number(totEl.value) > 0 ? parseInt(totEl.value, 10) : 600;
+          const pagEl = document.getElementById('loanPagadas');
+          if (pagEl) {
+            pagEl.value = String(Math.min(maxTot, elapsed));
+          }
+        });
+      }
+
+
+      document.addEventListener('click', function(e) {
+        const bmBtn = e.target && e.target.closest ? e.target.closest('[data-set-home-bal-mode]') : null;
+        if (!bmBtn) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const nextMode = bmBtn.getAttribute('data-set-home-bal-mode') || 'PRESUPUESTO';
+        try { localStorage.setItem('ff_home_balance_mode_v1', nextMode); } catch (_e) {}
+        state.activeTopKpiDrilldown = null;
+        window._activeHomeFlujoSub = '';
+        const agg0 = state._lastAggregates || computeAggregates();
+        if (typeof renderHomeDashboard === 'function') renderHomeDashboard(agg0, state.selectedMonth);
+        const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
+        if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
+      }, true);
+
+      document.addEventListener('click', function(e) {
+        const backBtn = e.target && e.target.closest ? e.target.closest('[data-flujo-back]') : null;
+        if (backBtn) {
+          const target = backBtn.getAttribute('data-flujo-back');
+          if (target === 'SUB') {
+            window._activeHomeFlujoLeaf = '';
+          } else {
+            window._activeHomeFlujoSub = '';
+            window._activeHomeFlujoLeaf = '';
+          }
+          const agg0 = state._lastAggregates || computeAggregates();
+          const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
+          if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
+          return;
+        }
+        const leafBtn = e.target && e.target.closest ? e.target.closest('[data-flujo-leaf]') : null;
+        if (leafBtn) {
+          window._activeHomeFlujoLeaf = leafBtn.getAttribute('data-flujo-leaf') || '';
+          const agg0 = state._lastAggregates || computeAggregates();
+          const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
+          if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
+          return;
+        }
+        const subBtn = e.target && e.target.closest ? e.target.closest('[data-flujo-sub]') : null;
+        if (subBtn) {
+          window._activeHomeFlujoSub = subBtn.getAttribute('data-flujo-sub') || '';
+          window._activeHomeFlujoLeaf = '';
+          const agg0 = state._lastAggregates || computeAggregates();
+          const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
+          if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
+          return;
+        }
+        // Reset sub/leaf when switching top-level KPI button
+        if (e.target && e.target.closest && e.target.closest('[data-top-kpi-toggle]')) {
+          window._activeHomeFlujoSub = '';
+          window._activeHomeFlujoLeaf = '';
+        }
+      });
 
     })();
   </script>
