@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.61" />
-  <meta name="app-notes" content="Alpha 61: Nuevas tarjetas en Inicio: Próximos Pagos del Mes (Recurrentes + Créditos) y Ritmo de Gasto y Proyección." />
+  <meta name="app-build" content="2.6.0-alpha.62" />
+  <meta name="app-notes" content="Alpha 62: Balance Mensual en modo Presupuesto muestra Gastos Fijos y Alimentación separados; botón Unir/Separar y Gastos Variables en la segunda fila de modo Flujo." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -1610,25 +1610,22 @@
 
           <!-- Grid 3 KPIs esenciales: Gastos Fijos (desplegable), Supermercado (desplegable) y Gastos Personales -->
           <div id="homeBalanceKpiRow" class="grid grid-cols-2 sm:grid-cols-4 gap-2 pt-1">
-            <div role="button" tabindex="0" id="homeKpiGfBtn" data-top-kpi-toggle="GF_ALL" class="cursor-pointer select-none text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition">
+            <button type="button" id="homeKpiGfBtn" data-top-kpi-toggle="GF" class="text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition active:scale-95">
               <div class="flex items-center justify-between gap-1">
-                <span id="homeGfTitle" class="text-[10px] font-bold uppercase text-slate-500 truncate">Gastos Fijos + Alim.</span>
-                <span class="inline-flex items-center gap-1 shrink-0">
-                  <button type="button" id="btnToggleMergeGfSup" data-toggle-merge-gf-sup="1" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-slate-200/80 hover:bg-slate-300 text-slate-700 transition">Separar</button>
-                  <span id="homeGfChevron" class="text-[9px] font-bold text-slate-400 shrink-0">▶</span>
-                </span>
+                <span id="homeGfTitle" class="text-[10px] font-bold uppercase text-slate-500 truncate">Gastos Fijos</span>
+                <span id="homeGfChevron" class="text-[9px] font-bold text-slate-400 shrink-0">▶</span>
               </div>
               <div id="homeGfConsumo" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
               <div id="homeGfDiff" class="text-[10px] font-semibold text-emerald-700 truncate">Disp: $0</div>
-            </div>
+            </button>
 
-            <button type="button" id="homeKpiSupBtn" data-top-kpi-toggle="VAR" class="text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition active:scale-95">
+            <button type="button" id="homeKpiSupBtn" data-top-kpi-toggle="SUP" class="text-left p-2.5 rounded-2xl bg-slate-50 hover:bg-teal-50/60 border border-slate-200/80 transition active:scale-95">
               <div class="flex items-center justify-between gap-1">
-                <span id="homeSupTitle" class="text-[10px] font-bold uppercase text-slate-500 truncate">Gasto Variable</span>
+                <span id="homeSupTitle" class="text-[10px] font-bold uppercase text-slate-500 truncate">Alimentación</span>
                 <span id="homeSupChevron" class="text-[9px] font-bold text-slate-400 shrink-0">▶</span>
               </div>
               <div id="homeSupConsumo" class="text-xs sm:text-sm font-extrabold text-slate-900 mt-0.5 truncate">$0</div>
-              <div id="homeSupDiff" class="text-[10px] font-semibold text-slate-500 truncate">Solo Flujo de Caja</div>
+              <div id="homeSupDiff" class="text-[10px] font-semibold text-emerald-700 truncate">Disp: $0</div>
             </button>
 
             <button type="button" id="homeKpiIngBtn" data-top-kpi-toggle="ING" class="text-left p-2.5 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/60 border border-emerald-200/80 transition active:scale-95">
@@ -3703,7 +3700,7 @@
               <select id="cfgCatGroup" class="w-full rounded-lg border border-slate-300 px-2 py-1.5 text-xs bg-white mt-0.5">
                 <option value="Gastos Fijos">Gastos Fijos</option>
                 <option value="Supermercado">Alimentación</option>
-                <option value="Puntual">Gasto Variable</option>
+                <option value="Puntual">Gastos Variables</option>
                 <option value="Especial">Especial</option>
                 <option value="Personal">Gasto Personal</option>
               </select>
@@ -6824,7 +6821,7 @@
             const puntMovs = (state.movimientos || []).filter(function(m) {
               return m && m.tipo_movimiento === 'Gasto' && String(m.mes_imputacion || '').slice(0, 7) === curYM && resolveBudgetGroupClient('Gasto', m.categoria) === 'Puntual';
             });
-            renderGroupedDrill('Gasto Variable', 'Egresos', puntMovs, function(m) { return String(m.detalle || m.categoria || 'Gasto Variable').split(' — ')[0].trim(); }, '-', 'text-slate-900', 'Sin gastos variables este mes.');
+            renderGroupedDrill('Gastos Variables', 'Egresos', puntMovs, function(m) { return String(m.detalle || m.categoria || 'Gastos Variables').split(' — ')[0].trim(); }, '-', 'text-slate-900', 'Sin gastos variables este mes.');
             return;
           }
           if (subKey === 'EGR_CRED') {
@@ -6851,7 +6848,7 @@
           const egrCards = [
             buildNavCard('data-flujo-sub', 'EGR_GF', 'Gastos Fijos', cfM.egGf || 0, 'text-slate-900', 'Ver categorías'),
             buildNavCard('data-flujo-sub', 'EGR_SUP', 'Alimentación', cfM.egSup || 0, 'text-slate-900', 'Ver comercios'),
-            buildNavCard('data-flujo-sub', 'EGR_PUNT', 'Gasto Variable', cfM.egPuntual || 0, 'text-slate-900', 'Ver conceptos')
+            buildNavCard('data-flujo-sub', 'EGR_PUNT', 'Gastos Variables', cfM.egPuntual || 0, 'text-slate-900', 'Ver conceptos')
           ];
           if (hasLoansF) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_CRED', 'Créditos', cfM.egCreditos || 0, 'text-slate-900', 'Ver créditos'));
           if (hasPersF) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_PERS', 'Gastos Personales', cfM.egComprasPersonales || 0, 'text-amber-800', 'Ver por persona'));
@@ -7074,7 +7071,7 @@
         const totVar = varMovs.reduce(function(acc, m) { return acc + Math.abs(Number(m.monto || 0)); }, 0);
         panel.innerHTML =
           '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">' +
-            '<span class="text-xs font-extrabold text-slate-800">Detalle de Gasto Variable (' + escapeHtml(curYMVar) + ')</span>' +
+            '<span class="text-xs font-extrabold text-slate-800">Detalle de Gastos Variables (' + escapeHtml(curYMVar) + ')</span>' +
             '<span class="text-xs font-extrabold text-slate-900">Total: ' + formatCLP(totVar) + '</span>' +
           '</div>' +
           (!varMovs.length
@@ -7084,7 +7081,7 @@
                   const meta = String(m.fecha_compra || '').slice(0, 10) + (m.categoria ? (' · ' + m.categoria) : '') + (m.tarjeta && m.tarjeta !== 'No aplica' ? (' · ' + m.tarjeta) : '');
                   return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
                     '<div class="min-w-0">' +
-                      '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || m.categoria || 'Gasto Variable') + '</div>' +
+                      '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || m.categoria || 'Gastos Variables') + '</div>' +
                       '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(meta) + '</div>' +
                     '</div>' +
                     '<div class="font-extrabold text-slate-900 shrink-0">-' + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
@@ -9484,7 +9481,7 @@
             bd.supItems[sMerc] = (bd.supItems[sMerc] || 0) + Math.abs(amt);
             _supItemsSet[sMerc] = true;
           } else if (tipo === 'Gasto' && grp === 'Puntual') {
-            const pLbl = String(m.detalle || cat || 'Gasto Variable').split(' — ')[0].trim() || 'Gasto Variable';
+            const pLbl = String(m.detalle || cat || 'Gastos Variables').split(' — ')[0].trim() || 'Gastos Variables';
             bd.puntItems[pLbl] = (bd.puntItems[pLbl] || 0) + Math.abs(amt);
             _puntItemsSet[pLbl] = true;
           } else if (tipo === 'Ahorro' || grp === 'Ahorro' || cat === 'Ahorro' || cat === 'AHORRO_CUENTA') {
@@ -9523,7 +9520,7 @@
         ]).concat(_supItemList.map(function(sm) {
           return { title: sm, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_sup', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].supItems[sm]) || 0; } };
         })).concat([
-          { title: 'Gasto Variable', field: 'egPuntual', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _puntItemList.length ? 'cf_egr_punt' : '' }
+          { title: 'Gastos Variables', field: 'egPuntual', invert: true, bold: false, parentGroup: 'cf_egr', groupKey: _puntItemList.length ? 'cf_egr_punt' : '' }
         ]).concat(_puntItemList.map(function(pm) {
           return { title: pm, invert: true, bold: false, grandParentGroup: 'cf_egr', parentGroup: 'cf_egr_punt', getVal: function(c) { return (_cfMonthBreakdowns[c.k] && _cfMonthBreakdowns[c.k].puntItems[pm]) || 0; } };
         })).concat(_hasLoansCF ? [
@@ -10959,7 +10956,7 @@
       const _catGroupOpts = [
         { v: 'Gastos Fijos', l: 'Gastos Fijos' },
         { v: 'Supermercado', l: 'Alimentación' },
-        { v: 'Puntual', l: 'Gasto Variable' },
+        { v: 'Puntual', l: 'Gastos Variables' },
         { v: 'Especial', l: 'Especial' },
         { v: 'Personal', l: 'Gasto Personal' }
       ];
@@ -19595,23 +19592,19 @@
       safeSetText('homeFlujoEgrSub', masked ? 'Fijos + Alim + Otros' : ('Fijos: ' + formatCLP(_hCf.egGf || 0) + ' · Alim: ' + formatCLP(_hCf.egSup || 0)));
       safeSetText('homeFlujoSavTotal', masked ? '$•••••' : formatCLP(_hCf.ahorroEnBolsillos || 0));
 
-      // Preferencia: Gastos Fijos + Alimentación unidos (por defecto) con Gasto Variable a la derecha, o separados
-      const _mergeGfSup = !(typeof localStorage !== 'undefined' && localStorage.getItem('ff_home_merge_gf_sup_v1') === '0');
+      // Balance Mensual en modo Presupuesto: siempre Gastos Fijos y Alimentación separados
       const _gfBtnEl = document.getElementById('homeKpiGfBtn');
       const _supBtnEl = document.getElementById('homeKpiSupBtn');
-      const _mergeToggleBtn = document.getElementById('btnToggleMergeGfSup');
-      if (_mergeToggleBtn) _mergeToggleBtn.textContent = _mergeGfSup ? 'Separar' : 'Unir';
-      if (_gfBtnEl) _gfBtnEl.setAttribute('data-top-kpi-toggle', _mergeGfSup ? 'GF_ALL' : 'GF');
-      if (_supBtnEl) _supBtnEl.setAttribute('data-top-kpi-toggle', _mergeGfSup ? 'VAR' : 'SUP');
+      if (_gfBtnEl) _gfBtnEl.setAttribute('data-top-kpi-toggle', 'GF');
+      if (_supBtnEl) _supBtnEl.setAttribute('data-top-kpi-toggle', 'SUP');
 
-      // Tarjeta 1: Gastos Fijos (+ Alimentación si están unidos)
-      safeSetText('homeGfTitle', _mergeGfSup ? 'Gastos Fijos + Alim.' : 'Gastos Fijos');
-      const gfShownAmt = _mergeGfSup ? (Number(b.gf || 0) + Number(b.sup || 0)) : Number(b.gf || 0);
-      safeSetText('homeGfConsumo', fmtHomeCLP(gfShownAmt));
+      // Tarjeta 1: Gastos Fijos
+      safeSetText('homeGfTitle', 'Gastos Fijos');
+      safeSetText('homeGfConsumo', fmtHomeCLP(Number(b.gf || 0)));
       const hGfDiff = document.getElementById('homeGfDiff');
       if (hGfDiff) {
         if (_hHasBudget) {
-          const diffGfShown = _mergeGfSup ? (Number(b.diff_gf || 0) + Number(b.diff_sup || 0)) : Number(b.diff_gf || 0);
+          const diffGfShown = Number(b.diff_gf || 0);
           hGfDiff.textContent = masked ? 'Disp: $•••' : ((diffGfShown >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffGfShown));
           hGfDiff.className = 'text-[10px] font-semibold truncate ' + (diffGfShown >= 0 ? 'text-emerald-700' : 'text-rose-600');
         } else {
@@ -19620,16 +19613,12 @@
         }
       }
 
-      // Tarjeta 2: Gasto Variable (si están unidos) o Alimentación (si están separados)
-      safeSetText('homeSupTitle', _mergeGfSup ? 'Gasto Variable' : 'Alimentación');
-      const supShownAmt = _mergeGfSup ? Number(b.puntual || 0) : Number(b.sup || 0);
-      safeSetText('homeSupConsumo', fmtHomeCLP(supShownAmt));
+      // Tarjeta 2: Alimentación
+      safeSetText('homeSupTitle', 'Alimentación');
+      safeSetText('homeSupConsumo', fmtHomeCLP(Number(b.sup || 0)));
       const hSupDiff = document.getElementById('homeSupDiff');
       if (hSupDiff) {
-        if (_mergeGfSup) {
-          hSupDiff.textContent = 'Solo Flujo de Caja';
-          hSupDiff.className = 'text-[10px] font-semibold truncate text-slate-500';
-        } else if (_hHasBudget) {
+        if (_hHasBudget) {
           const diffSup = Number(b.diff_sup || 0);
           hSupDiff.textContent = masked ? 'Disp: $•••' : ((diffSup >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffSup));
           hSupDiff.className = 'text-[10px] font-semibold truncate ' + (diffSup >= 0 ? 'text-emerald-700' : 'text-rose-600');
@@ -19854,13 +19843,19 @@
           const m2 = _pcMergeGfSup ? 'VAR' : 'SUP';
           cfStrip.className = 'grid grid-cols-4 gap-2.5';
           cfStrip.innerHTML =
-            '<button type="button" data-strip-kpi-toggle="' + m1 + '" class="' + _stripCardCls(m1) + '">' +
-              '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-slate-500 truncate">' + (_pcMergeGfSup ? 'Gastos Fijos + Alim.' : 'Gastos Fijos') + '</span><span class="text-[9px] font-bold text-slate-400 shrink-0">' + (_curStripMode === m1 ? '▼' : '▶') + '</span></div>' +
+            '<div role="button" tabindex="0" data-strip-kpi-toggle="' + m1 + '" class="select-none ' + _stripCardCls(m1) + '">' +
+              '<div class="flex items-center justify-between gap-1 w-full">' +
+                '<span class="text-[10px] font-bold uppercase text-slate-500 truncate">' + (_pcMergeGfSup ? 'Gastos Fijos + Alim.' : 'Gastos Fijos') + '</span>' +
+                '<span class="inline-flex items-center gap-1 shrink-0">' +
+                  '<button type="button" id="btnToggleMergeGfSup" data-toggle-merge-gf-sup="1" class="text-[9px] font-bold px-1.5 py-0.5 rounded-md bg-slate-200/80 hover:bg-slate-300 text-slate-700 transition">' + (_pcMergeGfSup ? 'Separar' : 'Unir') + '</button>' +
+                  '<span class="text-[9px] font-bold text-slate-400 shrink-0">' + (_curStripMode === m1 ? '▼' : '▶') + '</span>' +
+                '</span>' +
+              '</div>' +
               '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + fmtVal(gfCardVal) + '</div>' +
               '<div class="text-[10px] font-semibold mt-0.5 ' + (diffGf >= 0 ? 'text-emerald-700' : 'text-rose-600') + '">' + (masked ? 'Disp: $•••' : ((diffGf >= 0 ? 'Disp: ' : 'Exc: ') + formatCLP(diffGf))) + '</div>' +
-            '</button>' +
+            '</div>' +
             '<button type="button" data-strip-kpi-toggle="' + m2 + '" class="' + _stripCardCls(m2) + '">' +
-              '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-slate-500 truncate">' + (_pcMergeGfSup ? 'Gasto Variable' : 'Alimentación') + '</span><span class="text-[9px] font-bold text-slate-400 shrink-0">' + (_curStripMode === m2 ? '▼' : '▶') + '</span></div>' +
+              '<div class="flex items-center justify-between gap-1 w-full"><span class="text-[10px] font-bold uppercase text-slate-500 truncate">' + (_pcMergeGfSup ? 'Gastos Variables' : 'Alimentación') + '</span><span class="text-[9px] font-bold text-slate-400 shrink-0">' + (_curStripMode === m2 ? '▼' : '▶') + '</span></div>' +
               '<div class="text-lg font-extrabold text-slate-900 mt-0.5">' + fmtVal(secondCardVal) + '</div>' +
               (_pcMergeGfSup
                 ? '<div class="text-[10px] font-semibold text-slate-500 mt-0.5">Solo Flujo de Caja</div>'
@@ -24694,12 +24689,12 @@
         });
         saveAllStateInstant(true);
         if (typeof renderAllViews === 'function') renderAllViews(true);
-        const lbl = newGrp === 'Supermercado' ? 'Alimentación' : (newGrp === 'Puntual' ? 'Gasto Variable' : newGrp);
+        const lbl = newGrp === 'Supermercado' ? 'Alimentación' : (newGrp === 'Puntual' ? 'Gastos Variables' : newGrp);
         showToast('"' + cat.nombre_categoria + '" ahora pertenece a ' + lbl + '.', '✓');
       });
 
 
-      // Alternar Gastos Fijos + Alimentación juntos (con Gasto Variable a la derecha) vs separados
+      // Alternar Gastos Fijos + Alimentación juntos (con Gastos Variables a la derecha) vs separados
       document.addEventListener('click', function(e) {
         const mBtn = e.target && e.target.closest ? e.target.closest('[data-toggle-merge-gf-sup]') : null;
         if (!mBtn) return;
@@ -24717,6 +24712,7 @@
 
       // Desglose interactivo en la franja inferior de Inicio (#homePcCashflowStrip)
       document.addEventListener('click', function(e) {
+        if (e.target && e.target.closest && e.target.closest('[data-toggle-merge-gf-sup]')) return;
         const sBtn = e.target && e.target.closest ? e.target.closest('[data-strip-kpi-toggle]') : null;
         if (sBtn) {
           const targetMode = sBtn.getAttribute('data-strip-kpi-toggle');
