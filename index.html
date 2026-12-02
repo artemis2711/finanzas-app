@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.63" />
-  <meta name="app-notes" content="Alpha 63: Eliminada duplicación de Pagos Recurrentes en vista PC y ubicación de Saldos Reales por Cuenta en la misma fila que Fondo Total Acumulado." />
+  <meta name="app-build" content="2.6.0-alpha.64" />
+  <meta name="app-notes" content="Alpha 64: Corrección de detección y sincronización de Pagos Recurrentes confirmados en Próximos Pagos del Mes y Recurrentes." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -20032,7 +20032,9 @@
         return rb && rb.activo !== false;
       });
       _recBills.forEach(function(rb) {
-        const paidObj = rb.pagos && rb.pagos[_payCurYM];
+        const paidObj = (typeof window.getRecurringBillPaymentForMonth === 'function')
+          ? window.getRecurringBillPaymentForMonth(rb, _payCurYM)
+          : (rb.pagos && rb.pagos[_payCurYM]);
         const isPaid = !!paidObj;
         const amt = Math.round(Number((isPaid && paidObj && paidObj.monto) ? paidObj.monto : (rb.monto_estimado || 0)));
         _upcomingItems.push({
@@ -23392,6 +23394,41 @@
         if (prev && cats.indexOf(prev) !== -1) sel.value = prev;
       }
 
+      window.getRecurringBillPaymentForMonth = function(rb, curYM) {
+        if (!rb || !curYM) return null;
+        if (rb.pagos && Object.prototype.hasOwnProperty.call(rb.pagos, curYM)) {
+          const p = rb.pagos[curYM];
+          if (p === false) return null; // Desmarcado explícitamente por el usuario
+          if (p) return p;
+        }
+        const normTxt = function(s) {
+          return String(s || '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+        };
+        const targetName = normTxt(rb.nombre);
+        const estAmt = Math.round(Math.abs(Number(rb.monto_estimado || 0)));
+        const movs = Array.isArray(state.movimientos) ? state.movimientos : [];
+        for (let i = 0; i < movs.length; i++) {
+          const m = movs[i];
+          if (!m || m.tipo_movimiento !== 'Gasto') continue;
+          const mImpYM = String(m.mes_imputacion || '').slice(0, 7);
+          const mBuyYM = String(m.fecha_compra || '').slice(0, 7);
+          if (mImpYM !== curYM && mBuyYM !== curYM) continue;
+          const byId = !!(m.recurring_bill_id && rb.id && String(m.recurring_bill_id) === String(rb.id));
+          const mDet = normTxt(m.detalle);
+          const isRecPrefix = String(m.id_movimiento || '').indexOf('MOV-REC-') === 0;
+          const byRecName = isRecPrefix && targetName && mDet === targetName;
+          const byNameAndAmt = targetName && mDet === targetName && estAmt > 0 && Math.abs(Math.round(Math.abs(Number(m.monto || 0))) - estAmt) <= 1;
+          if (byId || byRecName || byNameAndAmt) {
+            return {
+              fecha: String(m.fecha_compra || '').slice(0, 10),
+              monto: Math.round(Math.abs(Number(m.monto || 0))),
+              id_movimiento: m.id_movimiento || ''
+            };
+          }
+        }
+        return null;
+      };
+
       function renderRecurringBillsView() {
         populateRecurringCategorySelect();
         const curM = String(state.selectedMonth || CHILE_NOW.monthYMD).slice(0, 10);
@@ -23404,7 +23441,7 @@
 
         bills.forEach(function(b) {
           const est = Math.max(0, Number(b.monto_estimado || 0));
-          const paidRec = b.pagos && b.pagos[curYM];
+          const paidRec = window.getRecurringBillPaymentForMonth(b, curYM);
           totMensual += paidRec ? Number(paidRec.monto || est) : est;
           if (paidRec) {
             totPaid += Number(paidRec.monto || est);
@@ -23430,13 +23467,13 @@
             cont.innerHTML = '<div class="p-6 rounded-xl bg-slate-50 border border-dashed border-slate-300 text-center text-xs text-slate-500">Agrega tus cuentas fijas o suscripciones (arriendo, luz, internet, Netflix) para confirmarlas cada mes en 1 clic.</div>';
           } else {
             const sorted = bills.slice().sort(function(a, b) {
-              const pa = Boolean(a.pagos && a.pagos[curYM]);
-              const pb = Boolean(b.pagos && b.pagos[curYM]);
+              const pa = Boolean(window.getRecurringBillPaymentForMonth(a, curYM));
+              const pb = Boolean(window.getRecurringBillPaymentForMonth(b, curYM));
               if (pa !== pb) return pa ? 1 : -1;
               return Number(a.dia || 1) - Number(b.dia || 1);
             });
             cont.innerHTML = sorted.map(function(b) {
-              const paidRec = b.pagos && b.pagos[curYM];
+              const paidRec = window.getRecurringBillPaymentForMonth(b, curYM);
               const isPaid = Boolean(paidRec);
               const dispAmt = isPaid ? Number(paidRec.monto || b.monto_estimado) : Number(b.monto_estimado || 0);
               return '<div class="p-3.5 rounded-2xl border flex flex-wrap items-center justify-between gap-2.5 ' + (isPaid ? 'border-emerald-200 bg-emerald-50/35' : 'border-slate-200 bg-slate-50/40') + '">' +
@@ -23467,7 +23504,7 @@
           if (!bills.length) {
             homeRec.innerHTML = '<div class="flex items-center justify-between text-xs text-slate-500"><span>No has configurado pagos recurrentes o suscripciones.</span><button type="button" data-home-go="tab-recurrentes" class="text-[#1652B8] font-bold shrink-0">Configurar</button></div>';
           } else {
-            const pendList = bills.filter(function(b) { return !(b.pagos && b.pagos[curYM]); }).sort(function(a, b) { return Number(a.dia || 1) - Number(b.dia || 1); });
+            const pendList = bills.filter(function(b) { return !window.getRecurringBillPaymentForMonth(b, curYM); }).sort(function(a, b) { return Number(a.dia || 1) - Number(b.dia || 1); });
             homeRec.innerHTML =
               '<div class="flex flex-wrap items-center justify-between gap-2">' +
                 '<div>' +
@@ -23710,13 +23747,22 @@
             const bill = (state.recurringBills || []).find(function(b) { return b.id === id; });
             if (!bill) return;
             const curYM = String(state.selectedMonth || CHILE_NOW.monthYMD).slice(0, 7);
+            if (typeof window.getRecurringBillPaymentForMonth === 'function' && window.getRecurringBillPaymentForMonth(bill, curYM)) {
+              showToast('"' + bill.nombre + '" ya está confirmado en ' + curYM + '.', '✓');
+              renderRecurringBillsView();
+              if (typeof renderAllViews === 'function') renderAllViews(true);
+              return;
+            }
             const finalAmt = Math.round(Number(bill.monto_estimado || 0));
             if (finalAmt <= 0) { showToast('Ingresa un monto válido.', '!'); return; }
-            const fecha = getChileDateAndMonth().todayYMD;
+            const todayNow = getChileDateAndMonth().todayYMD;
+            const dayPad = String(Math.min(28, Math.max(1, Number(bill.dia || 1)))).padStart(2, '0');
+            const fecha = (todayNow && todayNow.slice(0, 7) === curYM) ? todayNow : (curYM + '-' + dayPad);
             const defCard = (bill.medio_pago === 'Efectivo') ? 'No aplica' : (state.defaultCardByType[bill.medio_pago === 'Crédito' ? 'Crédito' : 'Débito'] || 'No aplica');
             const movId = 'MOV-REC-' + Date.now();
             state.movimientos.unshift({
               id_movimiento: movId,
+              recurring_bill_id: bill.id,
               id_serie: 'SIN-SERIE',
               fecha_registro: new Date().toISOString().slice(0, 19).replace('T', ' '),
               fecha_compra: fecha,
@@ -23752,10 +23798,12 @@
             const id = unpayBtn.getAttribute('data-rec-unpay');
             const bill = (state.recurringBills || []).find(function(b) { return b.id === id; });
             const curYM = String(state.selectedMonth || CHILE_NOW.monthYMD).slice(0, 7);
-            if (bill && bill.pagos && bill.pagos[curYM]) {
-              delete bill.pagos[curYM];
+            if (bill) {
+              if (!bill.pagos) bill.pagos = {};
+              bill.pagos[curYM] = false;
               saveAllStateInstant(true);
               renderRecurringBillsView();
+              if (typeof renderAllViews === 'function') renderAllViews(true);
             }
             return;
           }
