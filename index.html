@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.89" />
+  <meta name="app-build" content="2.6.0-alpha.93" />
   <meta name="app-notes" content="Subcategorías plegadas por defecto con acceso rápido para añadir categoría y eliminación del recuadro duplicado de Gastos Personales." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
@@ -12338,6 +12338,27 @@
       };
     }
 
+    function formatDupCardSuffix(m) {
+      if (!m) return '';
+      const tar = String(m.tarjeta || '').trim();
+      const mp = String(m.medio_pago || '').trim();
+      if (tar && tar !== 'No aplica') {
+        return ' · ' + (mp ? (mp + ': ' + tar) : ('Tarjeta: ' + tar));
+      }
+      return mp ? (' · ' + mp) : '';
+    }
+
+    function buildDupReasonText(dupKind, m, cAct, cTot) {
+      if (!m) return '';
+      const fMov = String(m.fecha_compra || '').slice(0, 10);
+      const cardSuffix = formatDupCardSuffix(m);
+      const tail = 'como "' + m.detalle + '" (' + formatCLP(m.monto) + ' el ' + fMov + cardSuffix + ')';
+      if (dupKind === 'SAVINGS') return 'Ahorro ya registrado ' + tail;
+      if (dupKind === 'REFUND') return 'Reembolso ya registrado ' + tail;
+      if (dupKind === 'INSTALLMENT') return 'Cuota ' + Number(cAct || m.cuota_actual || 1) + ' de ' + Number(cTot || m.cuotas_totales || 1) + ' ya registrada ' + tail;
+      return 'Ya registrado ' + tail;
+    }
+
     function findSmartDuplicate(fechaOperacionYMD, valorCuota, cuotaActual, cuotasTotales, usedMovIds, exactDateOnly, isRefundSearch, isSavingsSearch) {
       const targetAmt = Math.round(Math.abs(Number(valorCuota || 0)));
       if (!fechaOperacionYMD || targetAmt <= 0) return null;
@@ -12356,7 +12377,8 @@
             usedMovIds[m.id_movimiento] = true;
             return {
               mov: m,
-              reason: 'Ahorro ya registrado como "' + m.detalle + '" (' + formatCLP(m.monto) + ' el ' + fMov + ')'
+              dupKind: 'SAVINGS',
+              reason: buildDupReasonText('SAVINGS', m, cAct, cTot)
             };
           }
         }
@@ -12375,7 +12397,8 @@
             usedMovIds[m.id_movimiento] = true;
             return {
               mov: m,
-              reason: 'Reembolso ya registrado como "' + m.detalle + '" (' + formatCLP(m.monto) + ' el ' + fMov + ')'
+              dupKind: 'REFUND',
+              reason: buildDupReasonText('REFUND', m, cAct, cTot)
             };
           }
         }
@@ -12390,7 +12413,8 @@
             usedMovIds[m.id_movimiento] = true;
             return {
               mov: m,
-              reason: 'Reembolso ya registrado como "' + m.detalle + '" (' + formatCLP(m.monto) + ' el ' + fMov + ')'
+              dupKind: 'REFUND',
+              reason: buildDupReasonText('REFUND', m, cAct, cTot)
             };
           }
         }
@@ -12412,7 +12436,8 @@
                 usedMovIds[m.id_movimiento] = true;
                 return {
                   mov: m,
-                  reason: 'Cuota ' + cAct + ' de ' + cTot + ' ya registrada como "' + m.detalle + '" (' + formatCLP(m.monto) + ' el ' + fMov + ')'
+                  dupKind: 'INSTALLMENT',
+                  reason: buildDupReasonText('INSTALLMENT', m, cAct, cTot)
                 };
               }
             }
@@ -12431,7 +12456,8 @@
           usedMovIds[m.id_movimiento] = true;
           return {
             mov: m,
-            reason: 'Ya registrado como "' + m.detalle + '" (' + formatCLP(m.monto) + ' el ' + fMov + ')'
+            dupKind: 'CHARGE',
+            reason: buildDupReasonText('CHARGE', m, cAct, cTot)
           };
         }
       }
@@ -12448,7 +12474,8 @@
           usedMovIds[m.id_movimiento] = true;
           return {
             mov: m,
-            reason: 'Ya registrado como "' + m.detalle + '" (' + formatCLP(m.monto) + ' el ' + fMov + ')'
+            dupKind: 'CHARGE',
+            reason: buildDupReasonText('CHARGE', m, cAct, cTot)
           };
         }
       }
@@ -13524,6 +13551,8 @@
               dupMatch.mov.medio_pago = 'Crédito';
               dupMatch.mov.tarjeta = tarjetaOrigen;
               dupMatch.mov.ciclo_facturacion = computeCycleClient(String(dupMatch.mov.fecha_compra || '').slice(0, 10), 'Crédito', tarjetaOrigen);
+              dupMatch.mov.updated_at_ms = (typeof window.getSupabaseSyncedNowMs === 'function') ? window.getSupabaseSyncedNowMs() : Date.now();
+              dupMatch.reason = buildDupReasonText(dupMatch.dupKind || 'REFUND', dupMatch.mov, cAct, cTot);
               saveAllStateInstant(false);
             }
           }
@@ -13579,6 +13608,8 @@
           selected: selectedByDefault,
           isDup: isDup,
           dupInfo: isDup ? dupMatch.reason : '',
+          dupMovId: (isDup && dupMatch && dupMatch.mov && dupMatch.mov.id_movimiento) ? String(dupMatch.mov.id_movimiento) : '',
+          dupKind: (isDup && dupMatch && dupMatch.dupKind) ? dupMatch.dupKind : '',
           isSavings: isSavings,
           isTransfer: isTransfer,
           isTransferIn: isTransferIn,
@@ -13671,9 +13702,12 @@
           : '<span class="inline-block px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 font-semibold text-[11px]">Cargo / Pago</span>';
         if (it.isDup) {
           const dupBadgeLbl = it.isRefund ? '⚠️ Reembolso Duplicado (Ya ingresado)' : '⚠️ Duplicado (Ya existe)';
-          diagHtml = '<div class="space-y-0.5">' +
+          diagHtml = '<div class="space-y-1">' +
             '<span class="inline-block px-2 py-0.5 rounded bg-rose-100 text-rose-800 font-bold text-[11px]">' + dupBadgeLbl + '</span>' +
-            '<div class="text-[10px] text-rose-700 font-medium">' + escapeHtml(it.dupInfo) + '</div>' +
+            '<div class="text-[10px] text-rose-700 font-medium leading-snug">' + escapeHtml(it.dupInfo) + '</div>' +
+            (it.dupMovId
+              ? '<button type="button" data-edit-dup-mov-id="' + escapeHtml(it.dupMovId) + '" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-white hover:bg-rose-100 border border-rose-300 text-rose-800 font-bold text-[10px] transition">✏️ Editar registro</button>'
+              : '') +
           '</div>';
         } else if (it.isSavings) {
           diagHtml = '<div class="space-y-0.5">' +
@@ -17158,7 +17192,8 @@
                 texto_cuotas: k + ' de ' + totalC,
                 estado_reembolso: isRefundMov ? 'Reembolso' : (esPers ? 'Pendiente' : 'No aplica'),
                 estado_registro: 'Confirmado',
-                origen: it.origen
+                origen: it.origen,
+                updated_at_ms: ((typeof window.getSupabaseSyncedNowMs === 'function') ? window.getSupabaseSyncedNowMs() : Date.now())
               };
               unmarkDeletedOnExplicitCreate(newMov);
               state.movimientos.unshift(newMov);
@@ -17180,6 +17215,7 @@
           state.userManuallySelectedImpCard = false;
         }
 
+        saveAllStateInstant(false);
         renderReviewTable();
         renderDropdowns();
         renderAllViews();
@@ -17365,7 +17401,8 @@
           texto_cuotas: 'Sin cuotas',
           estado_reembolso: 'Reembolso',
           estado_registro: 'Confirmado',
-          origen: 'Manual'
+          origen: 'Manual',
+          updated_at_ms: ((typeof window.getSupabaseSyncedNowMs === 'function') ? window.getSupabaseSyncedNowMs() : Date.now())
         });
 
         // Sincronizar filtros del Historial con el mes y año activo y limpiar filtros restrictivos para que aparezca de inmediato en Historial
@@ -17376,6 +17413,7 @@
         if (document.getElementById('histCardFilter')) document.getElementById('histCardFilter').value = '';
         if (document.getElementById('histTypeFilter')) document.getElementById('histTypeFilter').value = '';
 
+        saveAllStateInstant(false);
         renderAllViews();
         showToast('Deuda de ' + person + ' por ' + formatCLP(amt) + ' saldada y registrada en Historial.', '🤝');
 
@@ -17596,6 +17634,55 @@
         modal.classList.add('flex');
       }
       window.openEditModalForMovement = openEditModalForMovement;
+      function reconcileReviewItemsAfterMovDelete(deletedIds) {
+        if (!Array.isArray(state.reviewItems) || !state.reviewItems.length) return;
+        const delSet = {};
+        (Array.isArray(deletedIds) ? deletedIds : [deletedIds]).forEach(function(id) {
+          const raw = String(id || '').trim();
+          if (!raw) return;
+          delSet[raw] = true;
+          if (typeof normalizeMovIdKey === 'function') {
+            const norm = normalizeMovIdKey(raw);
+            if (norm) delSet[norm] = true;
+          }
+        });
+        let changed = false;
+        state.reviewItems.forEach(function(ri) {
+          if (!ri || !ri.dupMovId) return;
+          const rRaw = String(ri.dupMovId).trim();
+          const rNorm = (typeof normalizeMovIdKey === 'function') ? normalizeMovIdKey(rRaw) : rRaw;
+          if (delSet[rRaw] || delSet[rNorm]) {
+            ri.isDup = false;
+            ri.dupInfo = '';
+            ri.dupMovId = '';
+            ri.dupKind = '';
+            changed = true;
+          }
+        });
+        if (changed && typeof renderReviewTable === 'function') {
+          renderReviewTable();
+        }
+      }
+      window.reconcileReviewItemsAfterMovDelete = reconcileReviewItemsAfterMovDelete;
+      if (!window.__dupEditBtnBound) {
+        window.__dupEditBtnBound = true;
+        document.addEventListener('click', function(e) {
+          const btn = e.target && e.target.closest ? e.target.closest('[data-edit-dup-mov-id]') : null;
+          if (!btn) return;
+          e.preventDefault();
+          const movId = btn.getAttribute('data-edit-dup-mov-id');
+          if (!movId) return;
+          const exists = (state.movimientos || []).some(function(m) { return m && String(m.id_movimiento) === String(movId); });
+          if (!exists) {
+            reconcileReviewItemsAfterMovDelete([movId]);
+            if (typeof showToast === 'function') showToast('Ese movimiento ya fue eliminado; se actualizó el aviso de duplicado.', 'ℹ️');
+            return;
+          }
+          if (typeof window.openEditModalForMovement === 'function') {
+            window.openEditModalForMovement(movId);
+          }
+        });
+      }
 
       function syncEditTarjetaByMedioPago(medioVal, preferredCard) {
         const editTar = document.getElementById('editTarjeta');
@@ -17780,6 +17867,9 @@
           state.pendingDeleteTarget = null;
           document.getElementById('deleteModal').classList.add('hidden');
           document.getElementById('deleteModal').classList.remove('flex');
+          if (typeof window.reconcileReviewItemsAfterMovDelete === 'function') {
+            window.reconcileReviewItemsAfterMovDelete(batchIds.concat(removedMovs.map(function(m) { return m.id_movimiento; })));
+          }
           saveAllStateInstant(false);
           renderAllViews();
           showToast('Se eliminaron permanentemente ' + batchIds.length + ' registros visibles seleccionados.', '🗑️');
@@ -17808,6 +17898,9 @@
         state.pendingDeleteTarget = null;
         document.getElementById('deleteModal').classList.add('hidden');
         document.getElementById('deleteModal').classList.remove('flex');
+        if (typeof window.reconcileReviewItemsAfterMovDelete === 'function') {
+          window.reconcileReviewItemsAfterMovDelete([targetId].concat(removedSingle.map(function(m) { return m.id_movimiento; })));
+        }
         saveAllStateInstant(false);
         renderAllViews();
         showToast('Movimiento eliminado permanentemente.', '🗑️');
@@ -17830,6 +17923,9 @@
         state.pendingDeleteTarget = null;
         document.getElementById('deleteModal').classList.add('hidden');
         document.getElementById('deleteModal').classList.remove('flex');
+        if (typeof window.reconcileReviewItemsAfterMovDelete === 'function') {
+          window.reconcileReviewItemsAfterMovDelete(removedIds);
+        }
         saveAllStateInstant(false);
         renderAllViews();
         showToast('Serie completa de cuotas eliminada permanentemente.', '🗑️');
@@ -18079,6 +18175,24 @@
           }
         } catch (_eSyncEdit) {}
 
+        if (Array.isArray(state.reviewItems) && state.reviewItems.length) {
+          let touchedRevDup = false;
+          state.reviewItems.forEach(function(ri) {
+            if (ri && ri.dupMovId && String(ri.dupMovId) === String(idMov)) {
+              const nextDupKind = (mov.tipo_movimiento === 'Ahorro' || mov.categoria === 'Ahorro')
+                ? 'SAVINGS'
+                : ((mov.tipo_movimiento === 'Ingreso' || mov.estado_reembolso === 'Reembolso' || mov.tipo_ingreso === 'Devolución' || mov.tipo_ingreso === 'Cashback')
+                  ? 'REFUND'
+                  : (Number(mov.cuotas_totales || 1) > 1 ? 'INSTALLMENT' : 'CHARGE'));
+              ri.dupKind = nextDupKind;
+              ri.dupInfo = buildDupReasonText(nextDupKind, mov, mov.cuota_actual || ri.cuota_actual, mov.cuotas_totales || ri.cuotas_totales);
+              touchedRevDup = true;
+            }
+          });
+          if (touchedRevDup && typeof renderReviewTable === 'function') {
+            renderReviewTable();
+          }
+        }
         closeEditModal();
         saveAllStateInstant(false);
         renderAllViews();
@@ -18562,6 +18676,8 @@
                 state.savingsConfig = Object.assign({}, state.savingsConfig, psc);
               }
             }
+            if (typeof window.__sbSnapshotAllBlockHashes === 'function') window.__sbSnapshotAllBlockHashes();
+            if (typeof snapshotCurrentBlockHashes === 'function') snapshotCurrentBlockHashes();
             renderDropdowns();
             renderAllViews();
           } catch (err) {
@@ -19151,8 +19267,9 @@
       // En APK nativa (Capacitor), los archivos ya están locales: limpiar cualquier Service Worker/caché viejo para que siempre cargue la última versión
       const isNativeCap = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
       const isHostedHttps = !!(window.location && window.location.protocol === 'https:' && window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1');
+      const isAlphaPath = Boolean(window.location && /index-alpha\.html$/i.test(window.location.pathname || ''));
       if ('serviceWorker' in navigator) {
-        if (isNativeCap && !isHostedHttps) {
+        if ((isNativeCap && !isHostedHttps) || isAlphaPath) {
           navigator.serviceWorker.getRegistrations().then(function(regs) {
             regs.forEach(function(r) { r.unregister().catch(function() {}); });
           }).catch(function() {});
@@ -19422,7 +19539,14 @@
               '<div class="text-xl font-extrabold ' + (isPositiveDisplay ? 'text-emerald-700' : 'text-slate-900') + '">' + (isPositiveDisplay ? '+' : '') + formatCLP(it.monto) + '</div>' +
             '</div>' +
           '</div>' +
-          (it.isDup && it.dupInfo ? '<div class="text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 font-medium">' + escapeHtml(it.dupInfo) + '</div>' : '') +
+          (it.isDup && it.dupInfo
+            ? '<div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-rose-700 bg-rose-50 border border-rose-200 rounded-lg px-2.5 py-1.5 font-medium">' +
+                '<span class="min-w-0 flex-1 leading-snug">' + escapeHtml(it.dupInfo) + '</span>' +
+                (it.dupMovId
+                  ? '<button type="button" data-edit-dup-mov-id="' + escapeHtml(it.dupMovId) + '" class="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-white hover:bg-rose-100 border border-rose-300 text-rose-800 font-bold text-[11px] transition">✏️ Editar registro</button>'
+                  : '') +
+              '</div>'
+            : '') +
           recBlock +
 
           '<!-- Campos editables -->' +
@@ -22181,25 +22305,28 @@
         }
       }
 
+      const sbActive = (typeof window.hasActiveSupabaseSession === 'function') && window.hasActiveSupabaseSession();
       if (!cfg.onlineMode || !cfg.webAppUrl || !cfg.token) {
-        if (badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0';
-        if (headerBadge) headerBadge.textContent = '✓ Local offline';
-        if (headline) headline.textContent = 'Modo local offline activo (tus datos permanecen 100% en este dispositivo).';
+        if (!sbActive && badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0';
+        if (!sbActive && headerBadge) headerBadge.textContent = '✓ Local offline';
+        if (headline) headline.textContent = sbActive
+          ? 'Sincronización activa vía Cuenta en la Nube (Supabase).'
+          : 'Modo local offline activo (tus datos permanecen 100% en este dispositivo).';
       } else if (customState === 'syncing') {
-        if (badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-sky-300 shrink-0';
-        if (headerBadge) headerBadge.textContent = 'Sincronizando...';
+        if (!sbActive && badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-sky-300 shrink-0';
+        if (!sbActive && headerBadge) headerBadge.textContent = 'Sincronizando...';
         if (headline) headline.textContent = customText || 'Sincronizando con Google Sheets...';
       } else if (customState === 'error') {
-        if (badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
-        if (headerBadge) headerBadge.textContent = pendingCnt > 0 ? ('⏳ ' + pendingCnt + ' pend.') : '⚠️ Sin conexión';
+        if (!sbActive && badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
+        if (!sbActive && headerBadge) headerBadge.textContent = pendingCnt > 0 ? ('⏳ ' + pendingCnt + ' pend.') : '⚠️ Sin conexión';
         if (headline) headline.textContent = customText || 'Sin señal o error temporal. Tus cambios están seguros en local.';
       } else if (pendingCnt > 0) {
-        if (badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
-        if (headerBadge) headerBadge.textContent = '⏳ ' + pendingCnt + ' pend.';
+        if (!sbActive && badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-amber-400 shrink-0';
+        if (!sbActive && headerBadge) headerBadge.textContent = '⏳ ' + pendingCnt + ' pend.';
         if (headline) headline.textContent = 'Hay ' + pendingCnt + ' cambio(s) en cola listos para subir.';
       } else {
-        if (badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0';
-        if (headerBadge) headerBadge.textContent = 'Sincronizado';
+        if (!sbActive && badgeDot) badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0';
+        if (!sbActive && headerBadge) headerBadge.textContent = 'Sincronizado';
         if (headline) headline.textContent = customText || ('Conectado' + (meta.lastSheetName ? (' a "' + meta.lastSheetName + '"') : ' con Google Sheets') + '.');
       }
 
@@ -22209,7 +22336,17 @@
       }
     }
 
+    window.hasActiveSupabaseSession = function hasActiveSupabaseSession() {
+      try {
+        const raw = localStorage.getItem('ff_sb_auth_session_v1');
+        if (!raw) return false;
+        const parsed = JSON.parse(raw);
+        return Boolean(parsed && parsed.access_token && parsed.user && parsed.user.id);
+      } catch (_e) { return false; }
+    };
+
     function onLocalStateMutatedForSync(immediate) {
+      if (window.hasActiveSupabaseSession()) return;
       const now = (typeof window.getSupabaseSyncedNowMs === 'function') ? window.getSupabaseSyncedNowMs() : Date.now();
       const cfg = getSyncSettings();
       const meta = getSyncMeta();
@@ -22400,12 +22537,12 @@
       for (let i = 0; i < movs.length; i++) {
         const m = movs[i];
         if (!m) continue;
-        parts.push((m.id_movimiento || '') + ':' + (m.monto || 0) + ':' + (m.detalle || '') + ':' + (m.categoria || '') + ':' + (m.persona || '') + ':' + (m.fecha_compra || '') + ':' + (m.tipo_ingreso || ''));
+        parts.push((m.id_movimiento || '') + ':' + (m.monto || 0) + ':' + (m.detalle || '') + ':' + (m.categoria || '') + ':' + (m.persona || '') + ':' + (m.fecha_compra || '') + ':' + (m.tipo_ingreso || '') + ':' + (m.medio_pago || '') + ':' + (m.tarjeta || '') + ':' + (m.mes_imputacion || '') + ':' + (m.tipo_movimiento || '') + ':' + (m.ciclo_facturacion || '') + ':' + (m.texto_cuotas || '') + ':' + (m.fecha_registro || '') + ':' + (m.updated_at_ms || 0));
       }
       parts.sort();
       let d = String(movs.length) + '|' + parts.join(';');
       try {
-        const _visKeys = ['cards','categories','budgetAmounts','savingsConfig','personalPeople','quickButtons','tabsConfig','subsectionsConfig','deletedRegistry','appProfile','loans','recurringBills','accountBalances','rules','uiTexts'];
+        const _visKeys = ['cards','categories','budgetAmounts','savingsConfig','personalPeople','quickButtons','tabsConfig','subsectionsConfig','deletedRegistry','appProfile','loans','recurringBills','accountBalances','rules','uiTexts','defaultCardForRegistro','defaultCardByType'];
         d += '|' + JSON.stringify(_visKeys.map(function(k) { return state[k]; }));
       } catch (_e) {}
       return d;
@@ -22497,6 +22634,9 @@
 
     async function runAppsScriptSync(opts) {
       const options = opts || {};
+      if (options.silent && typeof window.hasActiveSupabaseSession === 'function' && window.hasActiveSupabaseSession()) {
+        return;
+      }
       const cfg = getSyncSettings();
       if (!cfg.webAppUrl || !cfg.token) {
         if (!options.silent) showToast('Configura primero la URL (/exec) y el Token en Configuración.', '!');
@@ -22610,20 +22750,22 @@
       snapshotCurrentBlockHashes();
       updateSyncStatusUI();
 
-      // Sincronizar al volver la señal o al abrir/retomar la app en primer plano
+      // Sincronizar al volver la señal o al abrir/retomar la app en primer plano (solo si NO hay sesión activa de Supabase)
       window.addEventListener('online', function() {
+        if (typeof window.hasActiveSupabaseSession === 'function' && window.hasActiveSupabaseSession()) return;
         const c = getSyncSettings();
         if (c.onlineMode && c.linkedOnce) runAppsScriptSync({ silent: true });
       });
       document.addEventListener('visibilitychange', function() {
         if (document.visibilityState === 'visible') {
+          if (typeof window.hasActiveSupabaseSession === 'function' && window.hasActiveSupabaseSession()) return;
           const c = getSyncSettings();
           if (c.onlineMode && c.linkedOnce) runAppsScriptSync({ silent: true });
         }
       });
 
-      // Pull silencioso al iniciar si ya está vinculado en Modo Online
-      if (cfg.onlineMode && cfg.linkedOnce && cfg.webAppUrl && cfg.token) {
+      // Pull silencioso al iniciar si ya está vinculado en Modo Online y NO usa Supabase
+      if (!(typeof window.hasActiveSupabaseSession === 'function' && window.hasActiveSupabaseSession()) && cfg.onlineMode && cfg.linkedOnce && cfg.webAppUrl && cfg.token) {
         setTimeout(function() { runAppsScriptSync({ silent: true }); }, 1200);
       }
 
@@ -22838,6 +22980,9 @@
               if (i === idx) return false;
               return !bothSet.has(String(x.a.id_movimiento || '').trim()) && !bothSet.has(String(x.b.id_movimiento || '').trim());
             });
+            if (typeof window.reconcileReviewItemsAfterMovDelete === 'function') {
+              window.reconcileReviewItemsAfterMovDelete(Array.from(bothSet));
+            }
             saveAllStateInstant(true);
             renderAllViews(true);
             showToast('Ambos registros fueron descartados.', '🗑️');
@@ -22878,6 +23023,9 @@
               if (i === idx) return false;
               return String(x.a.id_movimiento || '').trim() !== delId && String(x.b.id_movimiento || '').trim() !== delId;
             });
+            if (delId && typeof window.reconcileReviewItemsAfterMovDelete === 'function') {
+              window.reconcileReviewItemsAfterMovDelete([delId]);
+            }
             saveAllStateInstant(true);
             renderAllViews(true);
             showToast('Guardado: ' + (toKeep.detalle || toKeep.categoria || 'registro seleccionado') + '.', '✅');
@@ -22929,12 +23077,18 @@
       let _sbLastVisSyncTs = 0;
       let _sbDebounceTimer = null;
       const _sbLastBlockHashes = {};
+      let _sbLastMovFingerprints = {};
       function _sbHashBlock(v) {
         try { return JSON.stringify(v); } catch (_e) { return ''; }
       }
       function _sbSnapshotAllBlockHashes() {
         SB_CONFIG_KEYS.forEach(function(k) { _sbLastBlockHashes[k] = _sbHashBlock(state[k]); });
+        _sbLastMovFingerprints = {};
+        (Array.isArray(state.movimientos) ? state.movimientos : []).forEach(function(m) {
+          if (m && m.id_movimiento) _sbLastMovFingerprints[m.id_movimiento] = _sbHashBlock(m);
+        });
       }
+      window.__sbSnapshotAllBlockHashes = _sbSnapshotAllBlockHashes;
       _sbSnapshotAllBlockHashes();
 
       function getSbSession() {
@@ -22995,6 +23149,15 @@
               : 'Última sincronización: Aún pendiente';
           }
           if (logEl && statusNote) logEl.textContent = statusNote;
+          const badgeDot = document.getElementById('connStatusBadge');
+          const headerBadge = document.getElementById('autoSaveStatusBadge');
+          if (badgeDot) {
+            badgeDot.className = 'inline-block w-1.5 h-1.5 rounded-full shrink-0 ' +
+              (_sbSyncInFlight ? 'bg-sky-300' : (typeof navigator !== 'undefined' && navigator.onLine === false ? 'bg-amber-400' : 'bg-emerald-400'));
+          }
+          if (headerBadge) {
+            headerBadge.textContent = _sbSyncInFlight ? 'Sincronizando...' : (typeof navigator !== 'undefined' && navigator.onLine === false ? '⚠️ Sin conexión' : 'Sincronizado');
+          }
         } else {
           if (authBox) authBox.classList.remove('hidden');
           if (loggedBox) loggedBox.classList.add('hidden');
@@ -23003,11 +23166,13 @@
             pill.className = 'text-[11px] font-bold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 border border-slate-200';
           }
           if (statusNote) setSbAuthMessage(statusNote, true);
+          if (typeof updateSyncStatusUI === 'function') updateSyncStatusUI();
         }
       }
 
       let _sbClockOffsetMs = Number((getSbMeta() && getSbMeta().serverClockOffsetMs) || 0);
       if (!isFinite(_sbClockOffsetMs)) _sbClockOffsetMs = 0;
+      let _sbClockCalibratedByHeader = false;
 
       function _sbCalibrateClockFromResponse(resp) {
         try {
@@ -23019,6 +23184,7 @@
           const newOffset = Math.round(srvMs - Date.now());
           // Ignorar diferencias mínimas (<2s) por latencia de red; aplicar y persistir si hay desfase real
           _sbClockOffsetMs = Math.abs(newOffset) < 2000 ? 0 : newOffset;
+          _sbClockCalibratedByHeader = true;
           const m = getSbMeta();
           if (m.serverClockOffsetMs !== _sbClockOffsetMs) {
             m.serverClockOffsetMs = _sbClockOffsetMs;
@@ -23038,7 +23204,8 @@
           const iatSec = Number(payload && payload.iat || 0);
           if (iatSec > 0) {
             const diffMs = Math.round((iatSec * 1000) - Date.now());
-            const nextOff = Math.abs(diffMs) > 120000 ? diffMs : 0;
+            const nextOff = Math.abs(diffMs) > 5000 ? diffMs : 0;
+            if (nextOff === 0 && _sbClockCalibratedByHeader && _sbClockOffsetMs !== 0) return;
             if (nextOff !== _sbClockOffsetMs) {
               _sbClockOffsetMs = nextOff;
               const m = getSbMeta();
@@ -23143,10 +23310,12 @@
         const headers = Object.assign({
           'apikey': SB_KEY,
           'Authorization': 'Bearer ' + sess.access_token,
-          'Content-Type': 'application/json'
+          'Content-Type': 'application/json',
+          'Cache-Control': 'no-cache'
         }, opts.headers || {});
         const resp = await _sbFetchWithTimeout(SB_URL + '/rest/v1/' + path, {
           method: opts.method || 'GET',
+          cache: 'no-store',
           headers: headers,
           body: opts.body ? JSON.stringify(opts.body) : undefined
         }, 20000);
@@ -23197,9 +23366,7 @@
         const pageSize = 1000;
         let offset = 0;
         for (let guard = 0; guard < 50; guard++) {
-          const chunk = (await sbRestFetch('user_movements?select=id_movimiento,data,updated_at_ms,deleted&order=id_movimiento.asc', {
-            headers: { 'Range': offset + '-' + (offset + pageSize - 1) }
-          })) || [];
+          const chunk = (await sbRestFetch('user_movements?select=id_movimiento,data,updated_at_ms,deleted&order=id_movimiento.asc&limit=' + pageSize + '&offset=' + offset)) || [];
           if (!Array.isArray(chunk) || !chunk.length) break;
           for (let i = 0; i < chunk.length; i++) allRows.push(chunk[i]);
           if (chunk.length < pageSize) break;
@@ -23237,7 +23404,7 @@
           if (!sess || !sess.user || !sess.user.id) return { ok: false };
           updateSupabaseUI('Sincronizando con tu cuenta en la nube...');
           const userId = sess.user.id;
-          const nowTs = sbServerNowMs();
+          let nowTs = sbServerNowMs();
           const beforeDigest = (typeof buildSyncVisualDigest === 'function') ? buildSyncVisualDigest() : '';
           if (syncMode === 'push_all') {
             const localMovs = Array.isArray(state.movimientos) ? state.movimientos : [];
@@ -23261,6 +23428,7 @@
               }
             });
             const remoteExisting = await fetchAllUserMovementsPaged();
+            nowTs = sbServerNowMs();
             (remoteExisting || []).forEach(function(rr) {
               const rid = rr && rr.id_movimiento ? String(rr.id_movimiento).trim() : '';
               if (rid && !rr.deleted && !liveSet.has(rid) && !pushedDelSet.has(rid)) {
@@ -23281,6 +23449,7 @@
             meta.lastSyncTs = nowTs;
             saveSbMeta(meta);
             if (typeof _sbSnapshotAllBlockHashes === 'function') _sbSnapshotAllBlockHashes();
+            if (typeof snapshotCurrentBlockHashes === 'function') snapshotCurrentBlockHashes();
             updateSupabaseUI('Respaldo completo subido (' + localMovs.length + ' movimientos).');
             if (typeof showToast === 'function') showToast('Respaldo subido a tu cuenta (' + localMovs.length + ' movs).', '☁️');
             return { ok: true };
@@ -23289,6 +23458,7 @@
           // Descargar estado actual desde Supabase (movimientos + configuración)
           const remoteMovRows = await fetchAllUserMovementsPaged();
           const remoteCfgRows = (await sbRestFetch('user_config_blocks?select=block_key,block_value,updated_at_ms')) || [];
+          nowTs = sbServerNowMs();
           const _sessAfterFetch = getSbSession();
           if (!_sessAfterFetch || !_sessAfterFetch.user || String(_sessAfterFetch.user.id) !== String(userId)) return { ok: false, aborted: true };
           if (mySyncGen !== _sbSyncGen) return { ok: true, aborted: true };
@@ -23365,8 +23535,10 @@
               window.__IS_APPLYING_REMOTE_SYNC__ = false;
             }
             if (typeof window.migrateBudgetRedesignStateInPlace === 'function') window.migrateBudgetRedesignStateInPlace();
-            if (typeof flushLocalStorageStateNow === 'function') flushLocalStorageStateNow();
             if (typeof window.__applyAlphaProfileToUI === 'function') window.__applyAlphaProfileToUI();
+            if (typeof flushLocalStorageStateNow === 'function') flushLocalStorageStateNow();
+            _sbSnapshotAllBlockHashes();
+            if (typeof snapshotCurrentBlockHashes === 'function') snapshotCurrentBlockHashes();
             if (typeof renderDropdowns === 'function') renderDropdowns();
             if (typeof renderAllViews === 'function') renderAllViews(true);
             updateSupabaseUI('Datos restaurados desde la nube (' + state.movimientos.length + ' movimientos).');
@@ -23507,6 +23679,9 @@
             }
             mergedList.sort(compareByFechaDesc);
             state.movimientos = mergedList;
+            if (pendingRemoteReverts.length && typeof window.reconcileReviewItemsAfterMovDelete === 'function') {
+              window.reconcileReviewItemsAfterMovDelete(pendingRemoteReverts.map(function(item) { return item.id; }));
+            }
             SB_CONFIG_KEYS.forEach(function(k) {
               const rc = remoteCfgMap[k];
               const localTs = Number((meta.configTimestamps && meta.configTimestamps[k]) || 0);
@@ -23564,6 +23739,7 @@
           }
 
           if (typeof flushLocalStorageStateNow === 'function') flushLocalStorageStateNow();
+          if (typeof snapshotCurrentBlockHashes === 'function') snapshotCurrentBlockHashes();
           const _freshMeta = getSbMeta();
           const _mergedTs = Object.assign({}, _freshMeta.configTimestamps || {});
           Object.keys(meta.configTimestamps || {}).forEach(function(tk) {
@@ -23576,6 +23752,7 @@
           const afterDigest = (typeof buildSyncVisualDigest === 'function') ? buildSyncVisualDigest() : 'CHANGED';
           if (beforeDigest !== afterDigest) {
             if (typeof window.__applyAlphaProfileToUI === 'function') window.__applyAlphaProfileToUI();
+            _sbSnapshotAllBlockHashes();
             if (typeof renderDropdowns === 'function') renderDropdowns();
             if (typeof renderAllViews === 'function') renderAllViews(true);
           }
@@ -23605,6 +23782,14 @@
         if (!sess || !sess.access_token || window.__IS_APPLYING_REMOTE_SYNC__ || _sbAuthHandshakeInProgress) return;
         const meta = getSbMeta();
         const nowTs = sbServerNowMs();
+        (Array.isArray(state.movimientos) ? state.movimientos : []).forEach(function(m) {
+          if (!m || !m.id_movimiento) return;
+          const curMovHash = _sbHashBlock(m);
+          if (_sbLastMovFingerprints[m.id_movimiento] !== curMovHash) {
+            m.updated_at_ms = nowTs;
+            _sbLastMovFingerprints[m.id_movimiento] = _sbHashBlock(m);
+          }
+        });
         SB_CONFIG_KEYS.forEach(function(k) {
           const curHash = _sbHashBlock(state[k]);
           if (_sbLastBlockHashes[k] !== curHash) {
@@ -23623,9 +23808,9 @@
       if (typeof saveAllStateInstant === 'function' && !saveAllStateInstant._sbWrapped) {
         const _origSave = saveAllStateInstant;
         saveAllStateInstant = function() {
-          const res = _origSave.apply(this, arguments);
+          if (typeof _isApplyingCrossTabStorage !== 'undefined' && _isApplyingCrossTabStorage) return;
           scheduleSupabaseAutoSync();
-          return res;
+          return _origSave.apply(this, arguments);
         };
         saveAllStateInstant._sbWrapped = true;
       }
@@ -23913,15 +24098,20 @@
             _sbSnapshotAllBlockHashes();
           } catch (_eSt) {}
         };
-        setTimeout(function() { _sbSnapshotAllBlockHashes(); }, 400);
+        _sbSnapshotAllBlockHashes();
 
         if (getSbSession()) {
-          setTimeout(function() { runSupabaseSync('merge'); }, 1800);
+          setTimeout(function() { runSupabaseSync('merge'); }, 500);
         }
+        window.addEventListener('online', function() {
+          if (getSbSession() && !_sbAuthHandshakeInProgress) {
+            runSupabaseSync('merge');
+          }
+        });
         document.addEventListener('visibilitychange', function() {
           if (document.visibilityState === 'visible' && getSbSession() && !_sbAuthHandshakeInProgress) {
             const nowV = Date.now();
-            if (nowV - _sbLastVisSyncTs >= 30000) {
+            if (nowV - _sbLastVisSyncTs >= 15000) {
               _sbLastVisSyncTs = nowV;
               runSupabaseSync('merge');
             }
@@ -25599,6 +25789,7 @@
       bindAlphaEvents();
       setTimeout(function() {
         applyAppProfileToUI();
+        if (typeof window.__sbSnapshotAllBlockHashes === 'function') window.__sbSnapshotAllBlockHashes();
         if (typeof renderAllViews === 'function') renderAllViews(true);
       }, 150);
     })();
@@ -26122,6 +26313,9 @@
                   markMovementsAsDeleted(remList, delIdsToRem);
                 }
                 state.movimientos = (state.movimientos || []).filter(function(m) { return !(m && delIdsToRem.indexOf(String(m.id_movimiento || '').trim()) !== -1); });
+                if (typeof window.reconcileReviewItemsAfterMovDelete === 'function') {
+                  window.reconcileReviewItemsAfterMovDelete(delIdsToRem);
+                }
               }
               if (!bill.pagos) bill.pagos = {};
               bill.pagos[curYM] = false;
