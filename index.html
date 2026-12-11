@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.119" />
-  <meta name="app-notes" content="Subcategorías plegadas por defecto con acceso rápido para añadir categoría y eliminación del recuadro duplicado de Gastos Personales." />
+  <meta name="app-build" content="2.6.0-alpha.124" />
+  <meta name="app-notes" content="Desglose de Gastos Personales con tarjetas Gastado y Devuelto por persona." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -3203,7 +3203,7 @@
             </div>
             <button type="button" id="btnToggleHistAdvancedFilters" class="shrink-0 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold px-3 py-2 text-xs border border-slate-300 transition flex items-center gap-1">
               <span>Filtros</span>
- <span id="histActiveFiltersBadge" class="hidden px-1.5 py-0.2 rounded-full bg-[#0A2558] text-white text-[10px]">0</span>
+ <span id="histActiveFiltersBadge" class="hidden px-1.5 py-0.5 rounded-full bg-[#0A2558] text-white text-[10px]">0</span>
  <span id="histFiltersChevron" class="text-[10px] text-slate-500">▼</span>
  </button>
             <button type="button" id="btnClearHistFilters" title="Quitar todos los filtros" class="shrink-0 rounded-xl bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 font-bold px-2.5 py-2 text-xs border border-slate-300 transition flex items-center justify-center">
@@ -4863,7 +4863,16 @@
       expandedCategorySubDetails: {},
       activeTopKpiDrilldown: null, // 'GF' | 'SUP' | null
       expandedTopGfCategories: {},
+      expandedTopGfMerchants: {},
+      expandedTopVarCategories: {},
+      expandedTopVarMerchants: {},
+      expandedTopSubcatMerchants: {},
       expandedTopSupDetails: {},
+      expandedTopPersPeople: {},
+      expandedTopPersKinds: {},
+      expandedTopPersMerchants: {},
+      expandedTopIngTypes: {},
+      expandedTopIngDetails: {},
       savingsConfig: {
         initialBalance: 0,
         monthlyGoal: 0,
@@ -7262,8 +7271,8 @@
         const b = byMonth[mes];
         const monto = Number(m.monto || 0);
         const tipo = String(m.tipo_movimiento || '');
-        const grupo = String(m.grupo_presupuesto || '');
         const cat = String(m.categoria || '');
+        const grupo = String(m.grupo_presupuesto || resolveBudgetGroupClient(tipo, cat));
         const tipoIng = String(m.tipo_ingreso || '');
         const persona = String(m.persona || '');
 
@@ -7302,6 +7311,7 @@
               id: m.id_movimiento,
               fecha: String(m.fecha_compra).slice(0, 10),
               detalle: m.detalle,
+              comercio: m.comercio || '',
               medio: m.medio_pago,
               tarjeta: m.tarjeta,
               persona: m.persona,
@@ -7342,7 +7352,7 @@
             byCycle[cKey].total += monto;
             if (cat === 'Gasto personal') byCycle[cKey].personal += monto;
           }
-        } else if (tipo === 'Ingreso' || tipo === 'Devolución' || cat === 'REEMBOLSO_DEVOLUCION') {
+        } else if (!_isSavMovAgg && (tipo === 'Ingreso' || tipo === 'Devolución' || cat === 'REEMBOLSO_DEVOLUCION')) {
           if (String(m.medio_pago) === 'Crédito' && m.tarjeta && m.tarjeta !== 'No aplica') {
             const cKey = String(m.tarjeta) + '||' + String(m.ciclo_facturacion);
             if (!byCycle[cKey]) {
@@ -7570,7 +7580,7 @@
     function renderTopKpiDrilldown(b, curM) {
       const _topPanelEl = document.getElementById('homeKpiDrilldownPanel');
       const _stripPanelEl = document.getElementById('homePcStripDrilldownPanel');
-      const _useStripTarget = (state.activeTab === 'tab-inicio' && state._drilldownTarget === 'STRIP' && _stripPanelEl);
+      const _useStripTarget = (state.activeTab === 'tab-inicio' && state._drilldownTarget === 'STRIP' && _stripPanelEl && isDesktopWideMode());
       if (_useStripTarget && _topPanelEl) { _topPanelEl.classList.add('hidden'); _topPanelEl.innerHTML = ''; }
       if (!_useStripTarget && _stripPanelEl) { _stripPanelEl.classList.add('hidden'); _stripPanelEl.innerHTML = ''; }
       const panel = _useStripTarget
@@ -7663,7 +7673,33 @@
         const cfM = computeCashFlowForMonthBucket(curM, b);
         const subKey = window._activeHomeFlujoSub || '';
         const leafKey = window._activeHomeFlujoLeaf || '';
+        const detailKey = window._activeHomeFlujoDetail || '';
         const hasPersF = window.isModuleEffectivelyActive('personal');
+
+        const _flujoMerchantInfo = function(m, fallbackCat) {
+          const explicitCom = String((m && m.comercio) || '').trim();
+          const rawDet = String((m && m.detalle) || '').trim();
+          if (explicitCom) {
+            const mLbl = explicitCom.charAt(0).toUpperCase() + explicitCom.slice(1);
+            let dLbl = rawDet;
+            if (dLbl) {
+              const parts = dLbl.split(/\s+—\s+/);
+              if (parts.length > 1 && parts[0].trim().toLowerCase() === explicitCom.toLowerCase()) {
+                dLbl = parts.slice(1).join(' — ').trim();
+              }
+            }
+            return { key: explicitCom.toLowerCase(), label: mLbl, detail: dLbl || mLbl };
+          }
+          if (!rawDet) {
+            const fb = String(fallbackCat || 'Sin comercio').trim() || 'Sin comercio';
+            return { key: fb.toLowerCase(), label: fb, detail: fb };
+          }
+          const parts = rawDet.split(/\s+—\s+/);
+          const rawMer = (parts[0] || '').trim() || String(fallbackCat || 'Sin comercio').trim();
+          const extraDet = parts.length > 1 ? parts.slice(1).join(' — ').trim() : '';
+          const mLbl = rawMer.charAt(0).toUpperCase() + rawMer.slice(1);
+          return { key: rawMer.toLowerCase(), label: mLbl, detail: extraDet || mLbl };
+        };
         const hasLoansF = window.isModuleEffectivelyActive('loans');
 
         const buildHeader = function(title, totalText, totalCls, backTarget) {
@@ -7687,7 +7723,7 @@
           '</button>';
         };
 
-        const renderMovRows = function(movList, signPrefix, amtCls, emptyMsg) {
+        const renderMovRows = function(movList, signPrefix, amtCls, emptyMsg, fallbackMerchantName) {
           if (!movList.length) {
             return '<div class="text-xs text-slate-500 py-3 text-center bg-white rounded-xl border border-slate-200">' + escapeHtml(emptyMsg) + '</div>';
           }
@@ -7697,9 +7733,11 @@
               if (m.persona && m.persona !== 'Presupuesto' && m.persona !== 'Familiar') metaParts.push(m.persona);
               if (m.tarjeta && m.tarjeta !== 'No aplica') metaParts.push(m.tarjeta);
               if (m.texto_cuotas && m.texto_cuotas !== 'Sin cuotas') metaParts.push(m.texto_cuotas);
+              const mInfo = _flujoMerchantInfo(m, fallbackMerchantName || m.categoria || 'Movimiento');
+              const rowTitle = fallbackMerchantName ? mInfo.detail : (m.detalle || m.categoria || 'Movimiento');
               return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
                 '<div class="min-w-0">' +
-                  '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || m.categoria || 'Movimiento') + '</div>' +
+                  '<div class="font-bold text-slate-800 truncate">' + escapeHtml(rowTitle) + '</div>' +
                   '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(metaParts.join(' · ')) + '</div>' +
                 '</div>' +
                 '<div class="font-extrabold shrink-0 ' + amtCls + '">' + signPrefix + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
@@ -7708,7 +7746,7 @@
           '</div>';
         };
 
-        const renderGroupedDrill = function(groupTitle, parentBackLbl, movs, keyFn, signPrefix, accentCls, emptyMsg) {
+        const renderGroupedDrill = function(groupTitle, parentBackLbl, movs, keyFn, signPrefix, accentCls, emptyMsg, enableMerchantSubLevel) {
           const map = {};
           movs.forEach(function(m) {
             const k = keyFn(m) || 'Otros';
@@ -7720,6 +7758,34 @@
           const totAll = movs.reduce(function(acc, m) { return acc + Math.abs(Number(m.monto || 0)); }, 0);
 
           if (leafKey && map[leafKey]) {
+            if (enableMerchantSubLevel) {
+              const merMap = {};
+              map[leafKey].list.forEach(function(m) {
+                const mi = _flujoMerchantInfo(m, leafKey);
+                if (!merMap[mi.key]) merMap[mi.key] = { key: mi.key, label: mi.label, sum: 0, list: [] };
+                merMap[mi.key].sum += Math.abs(Number(m.monto || 0));
+                merMap[mi.key].list.push(m);
+              });
+              const merKeys = Object.keys(merMap).sort(function(a, b2) { return merMap[b2].sum - merMap[a].sum; });
+              if (detailKey && merMap[detailKey]) {
+                const listDet = merMap[detailKey].list.slice().sort(function(a, b2) { return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || '')); });
+                panel.innerHTML =
+                  buildHeader(leafKey + ' · ' + merMap[detailKey].label, signPrefix + formatCLP(merMap[detailKey].sum), accentCls, 'LEAF') +
+                  renderMovRows(listDet, signPrefix, accentCls, emptyMsg, merMap[detailKey].label);
+                return;
+              }
+              panel.innerHTML =
+                buildHeader(groupTitle + ' · ' + leafKey, 'Total: ' + signPrefix + formatCLP(map[leafKey].sum), accentCls, 'SUB') +
+                (merKeys.length
+                  ? '<div class="grid grid-cols-2 sm:grid-cols-3 gap-2">' +
+                      merKeys.map(function(mk) {
+                        const cnt = merMap[mk].list.length;
+                        return buildNavCard('data-flujo-detail', mk, merMap[mk].label, merMap[mk].sum, accentCls, cnt + (cnt === 1 ? ' compra' : ' compras'));
+                      }).join('') +
+                    '</div>'
+                  : '<div class="text-xs text-slate-500 py-3 text-center bg-white rounded-xl border border-slate-200">' + escapeHtml(emptyMsg) + '</div>');
+              return;
+            }
             const listLeaf = map[leafKey].list.slice().sort(function(a, b2) { return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || '')); });
             panel.innerHTML =
               buildHeader(groupTitle + ' · ' + leafKey, signPrefix + formatCLP(map[leafKey].sum), accentCls, 'SUB') +
@@ -7754,26 +7820,29 @@
           const _isPagoPersMovF = function(m) {
             return m.grupo_presupuesto === 'Pago Personal' || m.categoria === 'Pago Personal' || m.dist_item_id === 'personal';
           };
+          const _isPersonalExpMovF = function(m) {
+            return m.categoria === 'Gasto personal' || (m.categoria === 'ESPECIAL' && String(m.estado_reembolso) !== 'No aplica');
+          };
           if (subKey === 'EGR_GF') {
             const gfMovs = (state.movimientos || []).filter(function(m) {
               if (!m || _isSavMovF(m) || m.tipo_movimiento !== 'Gasto') return false;
               if (String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) !== curYM) return false;
-              if (_isCredMovF(m) || _isPagoPersMovF(m) || _isCustomDistMovF(m)) return false;
+              if (_isPersonalExpMovF(m) || _isCredMovF(m) || _isPagoPersMovF(m) || _isCustomDistMovF(m)) return false;
               const grpM = String(m.grupo_presupuesto || resolveBudgetGroupClient('Gasto', m.categoria));
               return grpM === 'Gastos Fijos' || grpM === 'Supermercado';
             });
-            renderGroupedDrill('Gastos Fijos', 'Egresos', gfMovs, function(m) { return (typeof _isFoodAliasCatName === 'function' && _isFoodAliasCatName(m.categoria)) ? 'Alimentación' : String(m.categoria || 'Gasto fijo'); }, '-', 'text-slate-900', 'Sin gastos fijos este mes.');
+            renderGroupedDrill('Gastos Fijos', 'Egresos', gfMovs, function(m) { return (typeof _isFoodAliasCatName === 'function' && _isFoodAliasCatName(m.categoria)) ? 'Alimentación' : String(m.categoria || 'Gasto fijo'); }, '-', 'text-slate-900', 'Sin gastos fijos este mes.', true);
             return;
           }
           if (subKey === 'EGR_PUNT') {
             const puntMovs = (state.movimientos || []).filter(function(m) {
               if (!m || _isSavMovF(m) || m.tipo_movimiento !== 'Gasto') return false;
               if (String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) !== curYM) return false;
-              if (_isCredMovF(m) || _isPagoPersMovF(m) || _isCustomDistMovF(m)) return false;
+              if (_isPersonalExpMovF(m) || _isCredMovF(m) || _isPagoPersMovF(m) || _isCustomDistMovF(m)) return false;
               const grpM = String(m.grupo_presupuesto || resolveBudgetGroupClient('Gasto', m.categoria));
               return grpM === 'Puntual';
             });
-            renderGroupedDrill('Gastos Variables', 'Egresos', puntMovs, function(m) { return String(m.detalle || m.categoria || 'Gastos Variables').split(' — ')[0].trim(); }, '-', 'text-slate-900', 'Sin gastos variables este mes.');
+            renderGroupedDrill('Gastos Variables', 'Egresos', puntMovs, function(m) { return String(m.categoria || 'Gastos Variables').trim() || 'Gastos Variables'; }, '-', 'text-slate-900', 'Sin gastos variables este mes.', true);
             return;
           }
           if (subKey === 'EGR_CRED') {
@@ -7784,13 +7853,25 @@
             return;
           }
           if (subKey === 'EGR_PERS') {
-            const persMovs = (state.movimientos || []).filter(function(m) {
-              if (!m || _isSavMovF(m) || m.tipo_movimiento !== 'Gasto') return false;
-              if (String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) !== curYM) return false;
+            const splitTargetsF = (state.personalPeople || []).filter(function(p) {
+              return p && p.nombre && !/^(especial|ambos|presupuesto|familiar)$/i.test(String(p.nombre).trim());
+            }).slice(0, 2).map(function(p) { return p.nombre; });
+            const persMovs = [];
+            (state.movimientos || []).forEach(function(m) {
+              if (!m || _isSavMovF(m) || m.tipo_movimiento !== 'Gasto') return;
+              if (String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) !== curYM) return;
               const isPersCat = (m.categoria === 'Gasto personal' || (m.categoria === 'ESPECIAL' && String(m.estado_reembolso) !== 'No aplica'));
-              if (!isPersCat) return false;
-              const pLow = String(m.persona || '').trim().toLowerCase();
-              return Boolean(pLow) && pLow !== 'especial' && pLow !== 'familiar' && pLow !== 'presupuesto';
+              if (!isPersCat) return;
+              const pRaw = String(m.persona || '').trim();
+              const pLow = pRaw.toLowerCase();
+              if (!pLow || pLow === 'especial' || pLow === 'familiar' || pLow === 'presupuesto') return;
+              if (pLow === 'ambos') {
+                splitTargetsF.forEach(function(tName) {
+                  persMovs.push(Object.assign({}, m, { persona: tName, monto: Math.abs(Number(m.monto || 0)) * 0.5 }));
+                });
+              } else {
+                persMovs.push(m);
+              }
             });
             renderGroupedDrill('Gastos Personales', 'Egresos', persMovs, function(m) { return String(m.persona || 'Personal'); }, '-', 'text-amber-800', 'Sin gastos personales este mes.');
             return;
@@ -7818,7 +7899,7 @@
 
           const egrCards = [
             buildNavCard('data-flujo-sub', 'EGR_GF', 'Gastos Fijos', (cfM.egGf || 0) + (cfM.egSup || 0), 'text-slate-900', 'Ver categorías'),
-            buildNavCard('data-flujo-sub', 'EGR_PUNT', 'Gastos Variables', cfM.egPuntual || 0, 'text-slate-900', 'Ver conceptos')
+            buildNavCard('data-flujo-sub', 'EGR_PUNT', 'Gastos Variables', cfM.egPuntual || 0, 'text-slate-900', 'Ver categorías')
           ];
           if (hasLoansF) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_CRED', 'Créditos', cfM.egCreditos || 0, 'text-slate-900', 'Ver créditos'));
           if (hasPersF) egrCards.push(buildNavCard('data-flujo-sub', 'EGR_PERS', 'Compras Pers.', cfM.egComprasPersonales || 0, 'text-amber-800', 'Ver por persona'));
@@ -7940,6 +8021,39 @@
         }
       }
 
+      const _extractHomeMerchantInfo = function(it, fallbackLabel) {
+        const explicitCom = String((it && it.comercio) || '').trim();
+        const rawDet = String((it && it.detalle) || '').trim();
+        if (explicitCom) {
+          const mLabel = explicitCom.charAt(0).toUpperCase() + explicitCom.slice(1);
+          let dLabel = rawDet;
+          if (dLabel) {
+            const parts = dLabel.split(/\s+—\s+/);
+            if (parts.length > 1 && parts[0].trim().toLowerCase() === explicitCom.toLowerCase()) {
+              dLabel = parts.slice(1).join(' — ').trim();
+            }
+          }
+          return {
+            key: explicitCom.toLowerCase(),
+            merchantLabel: mLabel,
+            detailLabel: dLabel || mLabel
+          };
+        }
+        if (!rawDet) {
+          const fb = String(fallbackLabel || 'Sin comercio').trim() || 'Sin comercio';
+          return { key: fb.toLowerCase(), merchantLabel: fb, detailLabel: fb };
+        }
+        const dashParts = rawDet.split(/\s+—\s+/);
+        const rawMerchant = (dashParts[0] || '').trim() || String(fallbackLabel || 'Sin comercio').trim();
+        const extraDetail = dashParts.length > 1 ? dashParts.slice(1).join(' — ').trim() : '';
+        const merchantLabel = rawMerchant.charAt(0).toUpperCase() + rawMerchant.slice(1);
+        return {
+          key: rawMerchant.toLowerCase(),
+          merchantLabel: merchantLabel,
+          detailLabel: extraDetail || merchantLabel
+        };
+      };
+
       if (mode === 'PERS') {
         const curYM = String(curM || '').slice(0, 7);
         const persMode = (typeof localStorage !== 'undefined' && localStorage.getItem('ff_home_pers_mode_v1') === 'GASTADO') ? 'GASTADO' : 'ADEUDADO';
@@ -7947,7 +8061,10 @@
           return p && p.nombre && String(p.nombre).trim().toLowerCase() !== 'especial' && p.mostrar_en_seccion !== false;
         });
         const anyReqDevDrill = realPeople.some(function(p) { return p.requiere_devolucion === true; });
-        const isSinglePerson = (realPeople.length <= 1) || (state.appProfile && state.appProfile.context === 'personal');
+
+        if (!state.expandedTopPersPeople) state.expandedTopPersPeople = {};
+        if (!state.expandedTopPersKinds) state.expandedTopPersKinds = {};
+        if (!state.expandedTopPersMerchants) state.expandedTopPersMerchants = {};
 
         const modeToggleHtml = anyReqDevDrill
           ? ('<div class="inline-flex rounded-lg bg-slate-100 p-0.5 border border-slate-200 text-[11px] font-bold">' +
@@ -7965,57 +8082,248 @@
             '</div>' +
           '</div>';
 
-        const peopleSummaryHtml = (!isSinglePerson && realPeople.length)
-          ? '<div class="grid grid-cols-1 sm:grid-cols-2 gap-2">' +
-              realPeople.map(function(p) {
-                const pd = (b.byPerson && b.byPerson[p.nombre]) ? b.byPerson[p.nombre] : { gasto: 0, dev: 0, pend: 0 };
-                const reqDev = (p.requiere_devolucion !== false);
-                const mainVal = (persMode === 'GASTADO' || !reqDev) ? Number(pd.gasto || 0) : Number(pd.pend || 0);
-                const mainLbl = (persMode === 'GASTADO' || !reqDev) ? 'Gastado' : 'Adeudado';
-                return '<div class="p-2.5 rounded-xl bg-white border border-slate-200/80 flex items-center justify-between gap-2 text-xs">' +
-                  '<div class="min-w-0">' +
-                    '<div class="font-bold text-slate-900 truncate">' + escapeHtml(p.nombre) + '</div>' +
-                    '<div class="text-[11px] text-slate-500">Gastado: ' + formatCLP(pd.gasto || 0) + (reqDev ? (' · Dev: ' + formatCLP(pd.dev || 0)) : '') + '</div>' +
-                  '</div>' +
-                  '<div class="text-right shrink-0">' +
-                    '<div class="text-[10px] font-bold uppercase text-slate-400">' + mainLbl + '</div>' +
-                    '<div class="font-extrabold ' + (mainVal > 0 ? 'text-amber-800' : 'text-emerald-700') + '">' + formatCLP(mainVal) + '</div>' +
-                  '</div>' +
-                '</div>';
-              }).join('') +
-            '</div>'
-          : '';
+        const splitTargetsPers = (state.personalPeople || []).filter(function(p) {
+          return p && p.nombre && !/^(especial|ambos|presupuesto|familiar)$/i.test(String(p.nombre).trim());
+        }).slice(0, 2).map(function(p) { return p.nombre; });
 
         const persMovs = (state.movimientos || []).filter(function(m) {
-          if (!m || String(m.mes_imputacion || '').slice(0, 7) !== curYM) return false;
-          return (m.tipo_movimiento === 'Gasto' && m.categoria === 'Gasto personal') ||
-                 (m.tipo_movimiento === 'Ingreso' && m.tipo_ingreso === 'Devolución gasto personal');
+          if (!m || String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) !== curYM) return false;
+          const isPersGasto = (m.tipo_movimiento === 'Gasto' && (m.categoria === 'Gasto personal' || (m.categoria === 'ESPECIAL' && String(m.estado_reembolso) !== 'No aplica')));
+          const isPersDev = (typeof classifyIncomeMovForAgg === 'function' && classifyIncomeMovForAgg(m) === 'dev_personal');
+          return isPersGasto || isPersDev;
         }).sort(function(a, b2) {
           return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || ''));
         });
 
-        const movsListHtml = !persMovs.length
-          ? '<div class="text-xs text-slate-500 py-2 text-center">No hay gastos personales registrados en este mes.</div>'
-          : '<div class="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200/80 px-3 py-1 max-h-56 overflow-y-auto">' +
-              persMovs.map(function(m) {
-                const isDev = (m.tipo_movimiento === 'Ingreso');
-                const meta = String(m.fecha_compra || '').slice(0, 10) + (m.persona ? (' · ' + m.persona) : '') + (m.tarjeta && m.tarjeta !== 'No aplica' ? (' · ' + m.tarjeta) : '');
-                return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
-                  '<div class="min-w-0">' +
-                    '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || (isDev ? 'Devolución personal' : 'Gasto personal')) + '</div>' +
-                    '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(meta) + '</div>' +
-                  '</div>' +
-                  '<div class="font-extrabold shrink-0 ' + (isDev ? 'text-emerald-700' : 'text-slate-900') + '">' + (isDev ? '+' : '-') + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
-                '</div>';
-              }).join('') +
-            '</div>';
+        const peopleList = realPeople.slice();
+        if (!peopleList.length && persMovs.length) {
+          const seenP = {};
+          persMovs.forEach(function(m) {
+            const pn = String(m.persona || 'Personal').trim() || 'Personal';
+            if (!seenP[pn]) {
+              seenP[pn] = true;
+              peopleList.push({ nombre: pn, requiere_devolucion: false, mostrar_en_seccion: true });
+            }
+          });
+        }
 
-        panel.innerHTML = headerHtml + peopleSummaryHtml + movsListHtml;
+        if (!peopleList.length) {
+          panel.innerHTML = headerHtml + '<div class="text-xs text-slate-500 py-2 text-center">No hay gastos personales registrados en este mes.</div>';
+          return;
+        }
+
+        const buildPersPersonCardHtml = function(p) {
+          const pName = String(p.nombre || '').trim();
+          const pd = (b.byPerson && b.byPerson[pName]) ? b.byPerson[pName] : { gasto: 0, dev: 0, pend: 0 };
+          const reqDev = (p.requiere_devolucion === true);
+          const mainVal = (persMode === 'GASTADO' || !reqDev) ? Number(pd.gasto || 0) : Number(pd.pend || 0);
+          const mainLbl = (persMode === 'GASTADO' || !reqDev) ? 'Gastado' : 'Adeudado';
+          const isOpen = Boolean(state.expandedTopPersPeople[pName]);
+          const chev = isOpen ? '▼' : '▶';
+
+          let subCardsHtml = '';
+          if (isOpen) {
+            const isSplitTarget = splitTargetsPers.some(function(t) { return t.toLowerCase() === pName.toLowerCase(); });
+            const pMovsAll = [];
+            persMovs.forEach(function(m) {
+              const mpLow = String(m.persona || '').trim().toLowerCase();
+              if (mpLow === pName.toLowerCase()) {
+                pMovsAll.push(m);
+              } else if (mpLow === 'ambos' && isSplitTarget) {
+                const halfAmt = Math.abs(Number(m.monto || 0)) * 0.5;
+                const detPrefix = m.detalle ? (m.detalle + ' (50% Ambos)') : '50% Ambos';
+                pMovsAll.push(Object.assign({}, m, { monto: halfAmt, detalle: detPrefix }));
+              }
+            });
+            const pGastoMovs = pMovsAll.filter(function(m) { return m.tipo_movimiento === 'Gasto'; });
+
+            const gastoKey = curYM + '||' + pName + '||GASTADO';
+            const isGastoOpen = Boolean(state.expandedTopPersKinds[gastoKey]);
+            const gastoChev = isGastoOpen ? '▼' : '▶';
+
+            let gastoBodyHtml = '';
+            if (isGastoOpen) {
+              if (!pGastoMovs.length) {
+                gastoBodyHtml = '<div class="mt-2 text-[11px] text-slate-500 py-1.5 text-center bg-slate-50 rounded-lg border border-slate-200/80">Sin gastos registrados para ' + escapeHtml(pName) + ' este mes.</div>';
+              } else {
+                const merGroups = {};
+                pGastoMovs.forEach(function(m) {
+                  const it = {
+                    id: m.id_movimiento,
+                    fecha: String(m.fecha_compra || '').slice(0, 10),
+                    detalle: m.detalle || '',
+                    comercio: m.comercio || '',
+                    medio: m.medio_pago || '',
+                    tarjeta: m.tarjeta || '',
+                    cuotas: m.texto_cuotas || '',
+                    monto: Math.abs(Number(m.monto || 0))
+                  };
+                  const mi = _extractHomeMerchantInfo(it, 'Gasto personal');
+                  if (!merGroups[mi.key]) {
+                    merGroups[mi.key] = { key: mi.key, label: mi.merchantLabel, total: 0, count: 0, entries: [] };
+                  }
+                  merGroups[mi.key].total += it.monto;
+                  merGroups[mi.key].count += 1;
+                  merGroups[mi.key].entries.push({ it: it, detailLabel: mi.detailLabel });
+                });
+                const merList = Object.keys(merGroups).map(function(k) { return merGroups[k]; }).sort(function(a, b2) { return b2.total - a.total; });
+                const totalGastoBase = Math.max(1, pGastoMovs.reduce(function(acc, m) { return acc + Math.abs(Number(m.monto || 0)); }, 0));
+
+                gastoBodyHtml = '<div class="mt-2 space-y-1.5">' +
+                  merList.map(function(mg) {
+                    const mFullK = curYM + '||' + pName + '||' + mg.key;
+                    const isMerOpen = Boolean(state.expandedTopPersMerchants[mFullK]);
+                    const mChev = isMerOpen ? '▼' : '▶';
+                    const mPct = Math.min(100, Math.max(3, Math.round((mg.total / totalGastoBase) * 100)));
+                    let detailsHtml = '';
+                    if (isMerOpen) {
+                      const sortedEntries = mg.entries.slice().sort(function(x, y) {
+                        return String((y.it && y.it.fecha) || '').localeCompare(String((x.it && x.it.fecha) || ''));
+                      });
+                      detailsHtml = '<div class="mt-1.5 pl-2.5 pr-2 py-1 rounded-lg bg-white border border-slate-200/90 divide-y divide-slate-100 text-[11px] max-h-56 overflow-y-auto">' +
+                        sortedEntries.map(function(entryObj) {
+                          const it = entryObj.it;
+                          const cBadge = (it.cuotas && it.cuotas !== 'Sin cuotas')
+                            ? ' <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">' + escapeHtml(it.cuotas) + '</span>'
+                            : '';
+                          const payMeta = [it.medio, it.tarjeta].filter(function(v) { return v && v !== 'No aplica'; }).join(' • ');
+                          return '<div class="py-1.5 flex items-center justify-between gap-2">' +
+                            '<div class="truncate text-slate-700">' +
+                              '<span class="font-mono text-slate-400 mr-1.5">' + escapeHtml(it.fecha) + '</span>' +
+                              '<span class="font-semibold text-slate-900">' + escapeHtml(entryObj.detailLabel) + '</span>' +
+                              (payMeta ? ('<span class="text-slate-500 ml-1">(' + escapeHtml(payMeta) + ')</span>') : '') +
+                              cBadge +
+                            '</div>' +
+                            '<span class="font-bold text-slate-900 whitespace-nowrap">-' + formatCLP(it.monto) + '</span>' +
+                          '</div>';
+                        }).join('') +
+                      '</div>';
+                    }
+                    return '<div class="rounded-xl px-2.5 py-2 transition ' + (isMerOpen ? 'bg-amber-50/70 border border-amber-400 shadow-2xs' : 'bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80') + '">' +
+                      '<button type="button" data-top-pers-mer="1" data-person="' + escapeHtml(pName) + '" data-mer="' + escapeHtml(mg.key) + '" class="w-full text-left flex items-center justify-between gap-2 text-[11px]">' +
+                        '<span class="font-bold text-slate-800 flex items-center gap-1.5 min-w-0">' +
+                          '<span class="text-[9px] text-amber-700 w-2.5 shrink-0 inline-block">' + mChev + '</span>' +
+                          '<span class="truncate">' + escapeHtml(mg.label) + '</span>' +
+                          '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 font-semibold shrink-0">' + mg.count + (mg.count === 1 ? ' mov.' : ' movs.') + '</span>' +
+                        '</span>' +
+                        '<span class="font-extrabold text-slate-900 shrink-0">' + formatCLP(mg.total) + ' <span class="text-[10px] font-normal text-slate-500">(' + mPct + '%)</span></span>' +
+                      '</button>' +
+                      detailsHtml +
+                    '</div>';
+                  }).join('') +
+                '</div>';
+              }
+            }
+
+            const gastoCardHtml =
+              '<div class="rounded-xl p-2.5 transition ' + (isGastoOpen ? 'bg-white border-2 border-amber-500 shadow-sm' : 'bg-slate-50/80 hover:bg-white border border-slate-200') + '">' +
+                '<button type="button" data-top-pers-kind="GASTADO" data-person="' + escapeHtml(pName) + '" class="w-full text-left flex items-center justify-between gap-2 text-xs">' +
+                  '<span class="font-bold text-slate-800 flex items-center gap-1.5 min-w-0">' +
+                    '<span class="text-[10px] text-amber-700 w-3 shrink-0 inline-block">' + gastoChev + '</span>' +
+                    '<span>Gastado</span>' +
+                    '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 font-semibold">' + pGastoMovs.length + (pGastoMovs.length === 1 ? ' mov.' : ' movs.') + '</span>' +
+                  '</span>' +
+                  '<span class="font-extrabold text-slate-900 shrink-0">' + formatCLP(pd.gasto || 0) + '</span>' +
+                '</button>' +
+                gastoBodyHtml +
+              '</div>';
+
+            let devueltoCardHtml = '';
+            if (reqDev) {
+              const pDevMovs = pMovsAll.filter(function(m) { return m.tipo_movimiento !== 'Gasto'; });
+              const devueltoKey = curYM + '||' + pName + '||DEVUELTO';
+              const isDevueltoOpen = Boolean(state.expandedTopPersKinds[devueltoKey]);
+              const devueltoChev = isDevueltoOpen ? '▼' : '▶';
+              let devueltoBodyHtml = '';
+              if (isDevueltoOpen) {
+                devueltoBodyHtml = !pDevMovs.length
+                  ? '<div class="mt-2 text-[11px] text-slate-500 py-1.5 text-center bg-slate-50 rounded-lg border border-slate-200/80">Sin devoluciones registradas para ' + escapeHtml(pName) + ' este mes.</div>'
+                  : '<div class="mt-2 pl-2.5 pr-2 py-1 rounded-xl bg-white border border-slate-200/90 divide-y divide-slate-100 text-[11px] max-h-56 overflow-y-auto">' +
+                      pDevMovs.map(function(m) {
+                        const payMeta = [m.medio_pago, m.tarjeta].filter(function(v) { return v && v !== 'No aplica'; }).join(' • ');
+                        return '<div class="py-1.5 flex items-center justify-between gap-2">' +
+                          '<div class="truncate text-slate-700">' +
+                            '<span class="font-mono text-slate-400 mr-1.5">' + escapeHtml(String(m.fecha_compra || '').slice(0, 10)) + '</span>' +
+                            '<span class="font-semibold text-slate-900">' + escapeHtml(m.detalle || 'Devolución personal') + '</span>' +
+                            (payMeta ? ('<span class="text-slate-500 ml-1">(' + escapeHtml(payMeta) + ')</span>') : '') +
+                          '</div>' +
+                          '<span class="font-bold whitespace-nowrap text-emerald-700">+' + formatCLP(Math.abs(Number(m.monto || 0))) + '</span>' +
+                        '</div>';
+                      }).join('') +
+                    '</div>';
+              }
+              const devVal = Number(pd.dev || 0);
+              devueltoCardHtml =
+                '<div class="rounded-xl p-2.5 transition ' + (isDevueltoOpen ? 'bg-white border-2 border-emerald-500 shadow-sm' : 'bg-slate-50/80 hover:bg-white border border-slate-200') + '">' +
+                  '<button type="button" data-top-pers-kind="DEVUELTO" data-person="' + escapeHtml(pName) + '" class="w-full text-left flex items-center justify-between gap-2 text-xs">' +
+                    '<span class="font-bold text-slate-800 flex items-center gap-1.5 min-w-0">' +
+                      '<span class="text-[10px] text-emerald-700 w-3 shrink-0 inline-block">' + devueltoChev + '</span>' +
+                      '<span>Devuelto</span>' +
+                      '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 font-semibold">' + pDevMovs.length + (pDevMovs.length === 1 ? ' mov.' : ' movs.') + '</span>' +
+                    '</span>' +
+                    '<span class="font-extrabold shrink-0 text-emerald-700">+' + formatCLP(devVal) + '</span>' +
+                  '</button>' +
+                  devueltoBodyHtml +
+                '</div>';
+            }
+
+            subCardsHtml =
+              '<div class="mt-2.5 pt-2.5 border-t border-slate-200/80 grid grid-cols-1 ' + (reqDev ? 'sm:grid-cols-2' : '') + ' gap-2 items-start">' +
+                gastoCardHtml +
+                devueltoCardHtml +
+              '</div>';
+          }
+
+          const cardBorderCls = isOpen
+            ? 'bg-white border-2 border-amber-500 shadow-md ring-2 ring-amber-500/15'
+            : 'bg-white/90 hover:bg-white border border-slate-200/80 shadow-sm';
+
+          return '<div class="rounded-xl p-2.5 transition ' + cardBorderCls + '">' +
+            '<button type="button" data-top-pers-person="' + escapeHtml(pName) + '" class="w-full text-left flex items-center justify-between gap-2 text-xs">' +
+              '<div class="min-w-0">' +
+                '<div class="font-bold text-slate-900 truncate flex items-center gap-1.5">' +
+                  '<span class="text-[10px] text-amber-700 w-3 shrink-0 inline-block">' + chev + '</span>' +
+                  '<span>' + escapeHtml(pName) + '</span>' +
+                '</div>' +
+                '<div class="text-[11px] text-slate-500 pl-4">Gastado: ' + formatCLP(pd.gasto || 0) + (reqDev ? (' · Dev: ' + formatCLP(pd.dev || 0)) : '') + '</div>' +
+              '</div>' +
+              '<div class="text-right shrink-0">' +
+                '<div class="text-[10px] font-bold uppercase text-slate-400">' + mainLbl + '</div>' +
+                '<div class="font-extrabold ' + (mainVal > 0 ? 'text-amber-800' : 'text-emerald-700') + '">' + formatCLP(mainVal) + '</div>' +
+              '</div>' +
+            '</button>' +
+            subCardsHtml +
+          '</div>';
+        };
+
+        const openPeople = peopleList.filter(function(p) { return Boolean(state.expandedTopPersPeople[String(p.nombre || '').trim()]); });
+        const closedPeople = peopleList.filter(function(p) { return !state.expandedTopPersPeople[String(p.nombre || '').trim()]; });
+
+        let persBodyHtml = '';
+        if (openPeople.length > 0) {
+          persBodyHtml += '<div class="space-y-2">' + openPeople.map(buildPersPersonCardHtml).join('') + '</div>';
+          if (closedPeople.length > 0) {
+            persBodyHtml +=
+              '<div class="pt-2 border-t border-slate-200/80 grid grid-cols-1 sm:grid-cols-2 gap-2">' +
+                closedPeople.map(buildPersPersonCardHtml).join('') +
+              '</div>';
+          }
+        } else {
+          const persColsCls = peopleList.length === 1 ? 'grid grid-cols-1 gap-2' : 'grid grid-cols-1 sm:grid-cols-2 gap-2';
+          persBodyHtml = '<div class="' + persColsCls + '">' +
+            peopleList.map(buildPersPersonCardHtml).join('') +
+          '</div>';
+        }
+
+        panel.innerHTML = headerHtml + '<div class="space-y-2">' + persBodyHtml + '</div>';
         return;
       }
 
       if (mode === 'ING') {
         const curYM = String(curM || '').slice(0, 7);
+        if (!state.expandedTopIngTypes) state.expandedTopIngTypes = {};
+        if (!state.expandedTopIngDetails) state.expandedTopIngDetails = {};
+
         const ingMovs = (state.movimientos || []).filter(function(m) {
           if (!m || String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) !== curYM) return false;
           const kind = classifyIncomeMovForAgg(m);
@@ -8040,61 +8348,304 @@
             '</div>' +
           '</div>';
 
-        const listHtml = !ingMovs.length
-          ? '<div class="text-xs text-slate-500 py-2 text-center">No hay ingresos extra, reembolsos ni cashback registrados en este mes.</div>'
-          : '<div class="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200/80 px-3 py-1">' +
-              ingMovs.map(function(m) {
-                const subLbl = String(m.tipo_ingreso || 'Ingreso') + (m.tarjeta && m.tarjeta !== 'No aplica' ? (' · ' + m.tarjeta) : '');
-                return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
-                  '<div class="min-w-0">' +
-                    '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || m.tipo_ingreso || 'Ingreso') + '</div>' +
-                    '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(String(m.fecha_compra || '').slice(0, 10)) + ' · ' + escapeHtml(subLbl) + '</div>' +
-                  '</div>' +
-                  '<div class="font-extrabold text-emerald-700 shrink-0">+' + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
+        if (!ingMovs.length) {
+          panel.innerHTML = summaryHtml + '<div class="text-xs text-slate-500 py-2 text-center">No hay ingresos extra, reembolsos ni cashback registrados en este mes.</div>';
+          return;
+        }
+
+        const typeLabelMap = { otros: 'Extra / Otros', reembolso: 'Reembolso', cashback: 'Cashback' };
+        const typeGroupsMap = {};
+        ingMovs.forEach(function(m) {
+          const kind = classifyIncomeMovForAgg(m);
+          const tLbl = typeLabelMap[kind] || String(m.tipo_ingreso || 'Ingreso');
+          const amt = Math.abs(Number(m.monto || 0));
+          if (!typeGroupsMap[tLbl]) typeGroupsMap[tLbl] = { type: tLbl, val: 0, items: [] };
+          typeGroupsMap[tLbl].val += amt;
+          typeGroupsMap[tLbl].items.push(m);
+        });
+        const typeEntries = Object.keys(typeGroupsMap).map(function(k) { return typeGroupsMap[k]; }).sort(function(a, b2) { return b2.val - a.val; });
+        const safeTotalIng = Math.max(1, typeEntries.reduce(function(acc, e) { return acc + e.val; }, 0));
+
+        const buildIngTypeCardHtml = function(entry, isOpen) {
+          const chev = isOpen ? '▼' : '▶';
+          const pct = Math.min(100, Math.max(3, Math.round((entry.val / safeTotalIng) * 100)));
+          let detailsGroupHtml = '';
+          if (isOpen) {
+            const detMap = {};
+            entry.items.forEach(function(m) {
+              const rawDet = String(m.detalle || m.tipo_ingreso || 'Sin detalle').trim() || 'Sin detalle';
+              const dKey = rawDet.toLowerCase();
+              const amt = Math.abs(Number(m.monto || 0));
+              if (!detMap[dKey]) detMap[dKey] = { key: dKey, label: rawDet, total: 0, count: 0, items: [] };
+              detMap[dKey].total += amt;
+              detMap[dKey].count += 1;
+              detMap[dKey].items.push(m);
+            });
+            const detList = Object.keys(detMap).map(function(k) { return detMap[k]; }).sort(function(a, b2) { return b2.total - a.total; });
+            const typeTotalBase = Math.max(1, entry.val);
+
+            detailsGroupHtml = '<div class="mt-2 space-y-1.5">' +
+              detList.map(function(dg) {
+                const fullK = curYM + '||' + entry.type + '||' + dg.key;
+                const isDetOpen = Boolean(state.expandedTopIngDetails[fullK]);
+                const dChev = isDetOpen ? '▼' : '▶';
+                const dPct = Math.min(100, Math.max(3, Math.round((dg.total / typeTotalBase) * 100)));
+                let movsHtml = '';
+                if (isDetOpen) {
+                  const sortedMovs = dg.items.slice().sort(function(x, y) {
+                    return String((y && y.fecha_compra) || '').localeCompare(String((x && x.fecha_compra) || ''));
+                  });
+                  movsHtml = '<div class="mt-1.5 pl-2.5 pr-2 py-1 rounded-lg bg-white border border-slate-200/90 divide-y divide-slate-100 text-[11px] max-h-56 overflow-y-auto">' +
+                    sortedMovs.map(function(m) {
+                      const subMeta = [m.tipo_ingreso, (m.tarjeta && m.tarjeta !== 'No aplica' ? m.tarjeta : '')].filter(Boolean).join(' • ');
+                      return '<div class="py-1.5 flex items-center justify-between gap-2">' +
+                        '<div class="truncate text-slate-700">' +
+                          '<span class="font-mono text-slate-400 mr-1.5">' + escapeHtml(String(m.fecha_compra || '').slice(0, 10)) + '</span>' +
+                          '<span class="font-semibold text-slate-900">' + escapeHtml(m.detalle || m.tipo_ingreso || 'Ingreso') + '</span>' +
+                          (subMeta ? ('<span class="text-slate-500 ml-1">(' + escapeHtml(subMeta) + ')</span>') : '') +
+                        '</div>' +
+                        '<span class="font-bold text-emerald-700 whitespace-nowrap">+' + formatCLP(Math.abs(Number(m.monto || 0))) + '</span>' +
+                      '</div>';
+                    }).join('') +
+                  '</div>';
+                }
+                return '<div class="rounded-xl px-2.5 py-2 transition ' + (isDetOpen ? 'bg-emerald-50/70 border border-emerald-400 shadow-2xs' : 'bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80') + '">' +
+                  '<button type="button" data-top-ing-det="1" data-ing-type="' + escapeHtml(entry.type) + '" data-ing-det="' + escapeHtml(dg.key) + '" class="w-full text-left flex items-center justify-between gap-2 text-[11px]">' +
+                    '<span class="font-bold text-slate-800 flex items-center gap-1.5 min-w-0">' +
+                      '<span class="text-[9px] text-emerald-700 w-2.5 shrink-0 inline-block">' + dChev + '</span>' +
+                      '<span class="truncate">' + escapeHtml(dg.label) + '</span>' +
+                      '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 font-semibold shrink-0">' + dg.count + (dg.count === 1 ? ' mov.' : ' movs.') + '</span>' +
+                    '</span>' +
+                    '<span class="font-extrabold text-emerald-700 shrink-0">+' + formatCLP(dg.total) + ' <span class="text-[10px] font-normal text-slate-500">(' + dPct + '%)</span></span>' +
+                  '</button>' +
+                  movsHtml +
                 '</div>';
               }).join('') +
             '</div>';
+          }
 
-        panel.innerHTML = summaryHtml + listHtml;
+          const cardBorderCls = isOpen
+            ? 'bg-white border-2 border-emerald-500 shadow-md ring-2 ring-emerald-500/15'
+            : 'bg-white/90 hover:bg-white border border-slate-200 shadow-sm';
+
+          return '<div class="rounded-xl p-2.5 transition ' + cardBorderCls + '">' +
+            '<button type="button" data-top-ing-type="' + escapeHtml(entry.type) + '" class="w-full text-left space-y-1.5">' +
+              '<div class="flex items-center justify-between gap-2 text-xs">' +
+                '<span class="font-bold text-slate-800 flex items-center gap-1.5 min-w-0">' +
+                  '<span class="text-[10px] text-emerald-700 w-3 shrink-0 inline-block">' + chev + '</span>' +
+                  '<span class="truncate">' + escapeHtml(entry.type) + '</span>' +
+                  '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold shrink-0">' + entry.items.length + (entry.items.length === 1 ? ' mov.' : ' movs.') + '</span>' +
+                '</span>' +
+                '<span class="font-extrabold text-emerald-700 shrink-0">+' + formatCLP(entry.val) + ' <span class="text-[10px] font-normal text-slate-500">(' + pct + '%)</span></span>' +
+              '</div>' +
+              '<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">' +
+                '<div class="h-full bg-emerald-600 rounded-full" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</button>' +
+            detailsGroupHtml +
+          '</div>';
+        };
+
+        const openIngTypes = typeEntries.filter(function(e) { return Boolean(state.expandedTopIngTypes[e.type]); });
+        const closedIngTypes = typeEntries.filter(function(e) { return !state.expandedTopIngTypes[e.type]; });
+        let ingBodyHtml = '';
+        if (openIngTypes.length > 0) {
+          const openGridCls = openIngTypes.length === 1 ? 'grid grid-cols-1 md:grid-cols-6 gap-2 items-start' : 'grid grid-cols-1 md:grid-cols-2 gap-2 items-start';
+          ingBodyHtml +=
+            '<div class="' + openGridCls + '">' +
+              openIngTypes.map(function(e) { const card = buildIngTypeCardHtml(e, true); return openIngTypes.length === 1 ? ('<div class="md:col-start-2 md:col-span-4">' + card + '</div>') : card; }).join('') +
+            '</div>';
+          if (closedIngTypes.length > 0) {
+            ingBodyHtml +=
+              '<div class="pt-2 border-t border-slate-200/80">' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">' +
+                  closedIngTypes.map(function(e) { return buildIngTypeCardHtml(e, false); }).join('') +
+                '</div>' +
+              '</div>';
+          }
+        } else {
+          ingBodyHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">' +
+            typeEntries.map(function(e) { return buildIngTypeCardHtml(e, false); }).join('') +
+          '</div>';
+        }
+
+        panel.innerHTML = summaryHtml + '<div class="space-y-2">' + ingBodyHtml + '</div>';
         return;
       }
 
-      if (mode === 'VAR') {
-        const curYMVar = String(curM || '').slice(0, 7);
-        const varMovs = (state.movimientos || []).filter(function(m) {
-          if (!m || m.tipo_movimiento !== 'Gasto') return false;
-          const catV = String(m.categoria || '');
-          const isSavV = (m.grupo_presupuesto === 'Ahorro' || catV === 'Ahorro' || catV === 'AHORRO_CUENTA' || /^ahorro\s*20\b/i.test(catV));
-          if (isSavV) return false;
-          if (String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) !== curYMVar) return false;
-          if (m.grupo_presupuesto === 'Créditos' || catV === 'Crédito / Préstamo' || m.pago_subtipo === 'CREDITO_PRESTAMO') return false;
-          if (m.grupo_presupuesto === 'Pago Personal' || catV === 'Pago Personal' || m.dist_item_id === 'personal') return false;
-          if (m.grupo_presupuesto === 'Bolsa Presupuesto' || (m.dist_item_id && m.dist_item_id !== 'gf' && m.dist_item_id !== 'ahorro' && m.dist_item_id !== 'personal')) return false;
-          const effGrp = String(m.grupo_presupuesto || resolveBudgetGroupClient('Gasto', catV));
-          return effGrp === 'Puntual';
-        }).sort(function(a, b2) {
-          return String(b2.fecha_compra || '').localeCompare(String(a.fecha_compra || ''));
+      const _buildMerchantGroupsHtml = function(items, catScopeName, merAttrName, expandedMerMap, fallbackCatLabel) {
+        const merGroups = {};
+        items.forEach(function(it) {
+          const mi = _extractHomeMerchantInfo(it, fallbackCatLabel || catScopeName);
+          if (!merGroups[mi.key]) {
+            merGroups[mi.key] = { key: mi.key, label: mi.merchantLabel, total: 0, count: 0, entries: [] };
+          }
+          merGroups[mi.key].total += Math.abs(Number(it.monto || 0));
+          merGroups[mi.key].count += 1;
+          merGroups[mi.key].entries.push({ it: it, detailLabel: mi.detailLabel });
         });
-        const totVar = varMovs.reduce(function(acc, m) { return acc + Math.abs(Number(m.monto || 0)); }, 0);
-        panel.innerHTML =
-          '<div class="flex items-center justify-between gap-2 pb-2 border-b border-slate-200/80">' +
-            '<span class="text-xs font-extrabold text-slate-800">Detalle de Gastos Variables (' + escapeHtml(curYMVar) + ')</span>' +
-            '<span class="text-xs font-extrabold text-slate-900">Total: ' + formatCLP(totVar) + '</span>' +
-          '</div>' +
-          (!varMovs.length
-            ? '<div class="text-xs text-slate-500 py-2 text-center">No hay gastos variables registrados en este mes.</div>'
-            : '<div class="divide-y divide-slate-200/70 bg-white rounded-xl border border-slate-200 px-3 py-1 max-h-56 overflow-y-auto">' +
-                varMovs.map(function(m) {
-                  const meta = String(m.fecha_compra || '').slice(0, 10) + (m.categoria ? (' · ' + m.categoria) : '') + (m.tarjeta && m.tarjeta !== 'No aplica' ? (' · ' + m.tarjeta) : '');
-                  return '<div class="py-2 flex items-center justify-between gap-2 text-xs">' +
-                    '<div class="min-w-0">' +
-                      '<div class="font-bold text-slate-800 truncate">' + escapeHtml(m.detalle || m.categoria || 'Gastos Variables') + '</div>' +
-                      '<div class="text-[11px] text-slate-500 truncate">' + escapeHtml(meta) + '</div>' +
+        const merList = Object.keys(merGroups).map(function(k) { return merGroups[k]; }).sort(function(a, b2) { return b2.total - a.total; });
+        const catTotal = Math.max(1, items.reduce(function(acc, it) { return acc + Math.abs(Number(it.monto || 0)); }, 0));
+
+        return '<div class="mt-2 space-y-1.5">' +
+          merList.map(function(mg) {
+            const expKey = String(curM || '') + '||' + String(catScopeName || '') + '||' + mg.key;
+            const isMerOpen = Boolean(expandedMerMap && expandedMerMap[expKey]);
+            const mChev = isMerOpen ? '▼' : '▶';
+            const mPct = Math.min(100, Math.max(3, Math.round((mg.total / catTotal) * 100)));
+            let detailsHtml = '';
+            if (isMerOpen) {
+              const sortedEntries = mg.entries.slice().sort(function(x, y) {
+                return String((y.it && y.it.fecha) || '').localeCompare(String((x.it && x.it.fecha) || ''));
+              });
+              detailsHtml = '<div class="mt-1.5 pl-2.5 pr-2 py-1 rounded-lg bg-white border border-slate-200/90 divide-y divide-slate-100 text-[11px]">' +
+                sortedEntries.map(function(entryObj) {
+                  const it = entryObj.it;
+                  const cBadge = (it.cuotas && it.cuotas !== 'Sin cuotas')
+                    ? ' <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">' + escapeHtml(it.cuotas) + '</span>'
+                    : '';
+                  const payMeta = [it.medio, it.tarjeta].filter(function(v) { return v && v !== 'No aplica'; }).join(' • ');
+                  return '<div class="py-1.5 flex items-center justify-between gap-2">' +
+                    '<div class="truncate text-slate-700">' +
+                      '<span class="font-mono text-slate-400 mr-1.5">' + escapeHtml(it.fecha) + '</span>' +
+                      '<span class="font-semibold text-slate-900">' + escapeHtml(entryObj.detailLabel) + '</span>' +
+                      (payMeta ? ('<span class="text-slate-500 ml-1">(' + escapeHtml(payMeta) + ')</span>') : '') +
+                      cBadge +
                     '</div>' +
-                    '<div class="font-extrabold text-slate-900 shrink-0">-' + formatCLP(Math.abs(Number(m.monto || 0))) + '</div>' +
+                    '<span class="font-bold text-slate-900 whitespace-nowrap">' + formatCLP(it.monto) + '</span>' +
                   '</div>';
                 }).join('') +
-              '</div>');
+              '</div>';
+            }
+            return '<div class="rounded-xl px-2.5 py-2 transition ' + (isMerOpen ? 'bg-teal-50/60 border border-teal-400 shadow-2xs' : 'bg-slate-50 hover:bg-slate-100/80 border border-slate-200/80') + '">' +
+              '<button type="button" ' + merAttrName + '="1" data-cat="' + escapeHtml(catScopeName) + '" data-mer="' + escapeHtml(mg.key) + '" class="w-full text-left flex items-center justify-between gap-2 text-[11px]">' +
+                '<span class="font-bold text-slate-800 flex items-center gap-1.5 min-w-0">' +
+                  '<span class="text-[9px] text-teal-700 w-2.5 shrink-0 inline-block">' + mChev + '</span>' +
+                  '<span class="truncate">' + escapeHtml(mg.label) + '</span>' +
+                  '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-white text-slate-600 border border-slate-200 font-semibold shrink-0">' + mg.count + (mg.count === 1 ? ' compra' : ' compras') + '</span>' +
+                '</span>' +
+                '<span class="font-extrabold text-slate-900 shrink-0">' + formatCLP(mg.total) + ' <span class="text-[10px] font-normal text-slate-500">(' + mPct + '%)</span></span>' +
+              '</button>' +
+              detailsHtml +
+            '</div>';
+          }).join('') +
+        '</div>';
+      };
+
+      const _renderThreeLevelCatDrill = function(entries, totalBase, catAttrName, expandedCatMap, merAttrName, expandedMerMap, emptyMsg, guideText) {
+        if (!entries.length) {
+          panel.innerHTML = '<div class="text-xs text-slate-500 py-1 text-center">' + escapeHtml(emptyMsg) + '</div>';
+          return;
+        }
+        const safeTotal = Math.max(1, totalBase);
+        const openEntries = entries.filter(function(e) { return Boolean(expandedCatMap[e.cat]); });
+        const closedEntries = entries.filter(function(e) { return !expandedCatMap[e.cat]; });
+
+        const buildCatCardHtml = function(entry, isOpen) {
+          const chev = isOpen ? '▼' : '▶';
+          const pct = Math.min(100, Math.max(3, Math.round((entry.val / safeTotal) * 100)));
+          const itemsHtml = isOpen
+            ? _buildMerchantGroupsHtml(entry.items, entry.cat, merAttrName, expandedMerMap, entry.cat)
+            : '';
+
+          const cardBorderCls = isOpen
+            ? 'bg-white border-2 border-teal-500 shadow-md ring-2 ring-teal-500/15'
+            : 'bg-white/90 hover:bg-white border border-slate-200 shadow-sm';
+
+          return '<div class="rounded-xl p-2.5 transition ' + cardBorderCls + '">' +
+            '<button type="button" ' + catAttrName + '="' + escapeHtml(entry.cat) + '" class="w-full text-left space-y-1.5">' +
+              '<div class="flex items-center justify-between text-xs">' +
+                '<span class="font-bold text-slate-800 flex items-center gap-1.5">' +
+                  '<span class="text-[10px] text-teal-700 w-3 inline-block">' + chev + '</span>' +
+                  '<span>' + escapeHtml(entry.cat) + '</span>' +
+                  '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">' + entry.items.length + (entry.items.length === 1 ? ' mov.' : ' movs.') + '</span>' +
+                '</span>' +
+                '<span class="font-extrabold text-slate-900">' + formatCLP(entry.val) + ' <span class="text-[10px] font-normal text-slate-500">(' + pct + '%)</span></span>' +
+              '</div>' +
+              '<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">' +
+                '<div class="h-full bg-teal-600 rounded-full" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</button>' +
+            itemsHtml +
+          '</div>';
+        };
+
+        let bodySectionsHtml = '';
+        if (openEntries.length > 0) {
+          const openGridCls = openEntries.length === 1 ? 'grid grid-cols-1 md:grid-cols-6 gap-2 items-start' : 'grid grid-cols-1 md:grid-cols-2 gap-2 items-start';
+          bodySectionsHtml +=
+            '<div class="' + openGridCls + '">' +
+              openEntries.map(function(e) { const card = buildCatCardHtml(e, true); return openEntries.length === 1 ? ('<div class="md:col-start-2 md:col-span-4">' + card + '</div>') : card; }).join('') +
+            '</div>';
+
+          if (closedEntries.length > 0) {
+            bodySectionsHtml +=
+              '<div class="pt-2 border-t border-slate-200/80">' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">' +
+                  closedEntries.map(function(e) { return buildCatCardHtml(e, false); }).join('') +
+                '</div>' +
+              '</div>';
+          }
+        } else {
+          bodySectionsHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">' +
+            entries.map(function(e) { return buildCatCardHtml(e, false); }).join('') +
+          '</div>';
+        }
+
+        panel.innerHTML =
+          (showDrillGuide
+            ? '<div class="sec-intro-tip mb-2 flex items-start justify-between gap-2 text-[11px] bg-blue-50/90 border border-blue-200 text-slate-700 rounded-xl px-2.5 py-1.5"><span>' + escapeHtml(guideText || 'Toca una categoría para ver sus comercios y luego el detalle.') + '</span><button type="button" data-dismiss-tip="drilldown_guide" class="shrink-0 font-bold text-slate-500 hover:text-slate-900 px-1" title="No volver a mostrar">✕</button></div>'
+            : '') +
+          '<div class="space-y-2">' + bodySectionsHtml + '</div>';
+      };
+
+      if (mode === 'VAR') {
+        const curYMVar = String(curM || '').slice(0, 7);
+        const varCatMap = {};
+        let totVarAll = 0;
+        (state.movimientos || []).forEach(function(m) {
+          if (!m || m.tipo_movimiento !== 'Gasto') return;
+          const catV = String(m.categoria || '');
+          const isSavV = (m.grupo_presupuesto === 'Ahorro' || catV === 'Ahorro' || catV === 'AHORRO_CUENTA' || /^ahorro\s*20\b/i.test(catV));
+          if (isSavV) return;
+          if (String(m.mes_imputacion || m.fecha_compra || '').slice(0, 7) !== curYMVar) return;
+          if (catV === 'Gasto personal' || (catV === 'ESPECIAL' && String(m.estado_reembolso) !== 'No aplica')) return;
+          if (m.grupo_presupuesto === 'Créditos' || catV === 'Crédito / Préstamo' || m.pago_subtipo === 'CREDITO_PRESTAMO') return;
+          if (m.grupo_presupuesto === 'Pago Personal' || catV === 'Pago Personal' || m.dist_item_id === 'personal') return;
+          if (m.grupo_presupuesto === 'Bolsa Presupuesto' || (m.dist_item_id && m.dist_item_id !== 'gf' && m.dist_item_id !== 'ahorro' && m.dist_item_id !== 'personal')) return;
+          const effGrp = String(m.grupo_presupuesto || resolveBudgetGroupClient('Gasto', catV));
+          if (effGrp !== 'Puntual') return;
+
+          const catLbl = catV.trim() || 'Gastos Variables';
+          const amtV = Math.abs(Number(m.monto || 0));
+          totVarAll += amtV;
+          if (!varCatMap[catLbl]) varCatMap[catLbl] = { cat: catLbl, val: 0, items: [] };
+          varCatMap[catLbl].val += amtV;
+          varCatMap[catLbl].items.push({
+            id: m.id_movimiento,
+            fecha: String(m.fecha_compra || '').slice(0, 10),
+            detalle: m.detalle || '',
+            comercio: m.comercio || '',
+            medio: m.medio_pago || '',
+            tarjeta: m.tarjeta || '',
+            persona: m.persona || '',
+            cuotas: m.texto_cuotas || '',
+            monto: amtV
+          });
+        });
+        const varEntries = Object.keys(varCatMap).map(function(k) { return varCatMap[k]; }).sort(function(a, b2) { return b2.val - a.val; });
+        if (!state.expandedTopVarCategories) state.expandedTopVarCategories = {};
+        if (!state.expandedTopVarMerchants) state.expandedTopVarMerchants = {};
+        _renderThreeLevelCatDrill(
+          varEntries,
+          totVarAll,
+          'data-top-var-cat',
+          state.expandedTopVarCategories,
+          'data-top-var-mer',
+          state.expandedTopVarMerchants,
+          'No hay gastos variables registrados en este mes.',
+          'Toca una categoría para ver sus comercios y luego el detalle.'
+        );
         return;
       }
 
@@ -8112,23 +8663,97 @@
           panel.innerHTML = '<div class="text-xs text-slate-500 py-1 text-center">No hay movimientos en "' + escapeHtml(targetSubCat) + '" este mes.</div>';
           return;
         }
+        if (!state.expandedTopSubcatMerchants) state.expandedTopSubcatMerchants = {};
+        const subMerGroups = {};
+        subItems.forEach(function(it) {
+          const mi = _extractHomeMerchantInfo(it, targetSubCat);
+          if (!subMerGroups[mi.key]) {
+            subMerGroups[mi.key] = { key: mi.key, label: mi.merchantLabel, total: 0, count: 0, entries: [] };
+          }
+          subMerGroups[mi.key].total += Math.abs(Number(it.monto || 0));
+          subMerGroups[mi.key].count += 1;
+          subMerGroups[mi.key].entries.push({ it: it, detailLabel: mi.detailLabel });
+        });
+        const subMerList = Object.keys(subMerGroups).map(function(k) { return subMerGroups[k]; }).sort(function(a, b2) { return b2.total - a.total; });
+        const subTotal = Math.max(1, subItems.reduce(function(acc, it) { return acc + Math.abs(Number(it.monto || 0)); }, 0));
+
+        const buildSubMerCardHtml = function(mg, isOpen) {
+          const chev = isOpen ? '▼' : '▶';
+          const pct = Math.min(100, Math.max(3, Math.round((mg.total / subTotal) * 100)));
+          let detailsHtml = '';
+          if (isOpen) {
+            const sortedByDate = mg.entries.slice().sort(function(x, y) {
+              return String((y.it && y.it.fecha) || '').localeCompare(String((x.it && x.it.fecha) || ''));
+            });
+            detailsHtml = '<div class="mt-2 pl-2.5 pr-2 py-1.5 rounded-xl bg-slate-50 border border-teal-200/80 divide-y divide-slate-100 text-[11px]">' +
+              sortedByDate.map(function(entryObj) {
+                const it = entryObj.it;
+                const cBadge = (it.cuotas && it.cuotas !== 'Sin cuotas')
+                  ? ' <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">' + escapeHtml(it.cuotas) + '</span>'
+                  : '';
+                const payMeta = [it.medio, it.tarjeta].filter(function(v) { return v && v !== 'No aplica'; }).join(' • ');
+                return '<div class="py-1.5 flex items-center justify-between gap-2">' +
+                  '<div class="truncate text-slate-700">' +
+                    '<span class="font-mono text-slate-400 mr-1.5">' + escapeHtml(it.fecha) + '</span>' +
+                    '<span class="font-semibold text-slate-900">' + escapeHtml(entryObj.detailLabel) + '</span>' +
+                    (payMeta ? ('<span class="text-slate-500 ml-1">(' + escapeHtml(payMeta) + ')</span>') : '') +
+                    cBadge +
+                  '</div>' +
+                  '<span class="font-bold text-slate-900 whitespace-nowrap">' + formatCLP(it.monto) + '</span>' +
+                '</div>';
+              }).join('') +
+            '</div>';
+          }
+          const cardBorderCls = isOpen
+            ? 'bg-white border-2 border-teal-500 shadow-md ring-2 ring-teal-500/15'
+            : 'bg-white/90 hover:bg-white border border-slate-200 shadow-sm';
+          return '<div class="rounded-xl p-2.5 transition ' + cardBorderCls + '">' +
+            '<button type="button" data-top-subcat-mer="1" data-cat="' + escapeHtml(targetSubCat) + '" data-mer="' + escapeHtml(mg.key) + '" class="w-full text-left space-y-1.5">' +
+              '<div class="flex items-center justify-between text-xs">' +
+                '<span class="font-bold text-slate-800 flex items-center gap-1.5">' +
+                  '<span class="text-[10px] text-teal-700 w-3 inline-block">' + chev + '</span>' +
+                  '<span>' + escapeHtml(mg.label) + '</span>' +
+                  '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">' + mg.count + (mg.count === 1 ? ' compra' : ' compras') + '</span>' +
+                '</span>' +
+                '<span class="font-extrabold text-slate-900">' + formatCLP(mg.total) + ' <span class="text-[10px] font-normal text-slate-500">(' + pct + '%)</span></span>' +
+              '</div>' +
+              '<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">' +
+                '<div class="h-full bg-teal-600 rounded-full" style="width:' + pct + '%"></div>' +
+              '</div>' +
+            '</button>' +
+            detailsHtml +
+          '</div>';
+        };
+
+        const openSubMers = subMerList.filter(function(mg) { return Boolean(state.expandedTopSubcatMerchants[String(curM || '') + '||' + targetSubCat + '||' + mg.key]); });
+        const closedSubMers = subMerList.filter(function(mg) { return !state.expandedTopSubcatMerchants[String(curM || '') + '||' + targetSubCat + '||' + mg.key]; });
+        let subBodyHtml = '';
+        if (openSubMers.length > 0) {
+          const openGridCls = openSubMers.length === 1 ? 'grid grid-cols-1 md:grid-cols-6 gap-2 items-start' : 'grid grid-cols-1 md:grid-cols-2 gap-2 items-start';
+          subBodyHtml +=
+            '<div class="' + openGridCls + '">' +
+              openSubMers.map(function(mg) { const c = buildSubMerCardHtml(mg, true); return openSubMers.length === 1 ? ('<div class="md:col-start-2 md:col-span-4">' + c + '</div>') : c; }).join('') +
+            '</div>';
+          if (closedSubMers.length > 0) {
+            subBodyHtml +=
+              '<div class="pt-2 border-t border-slate-200/80">' +
+                '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">' +
+                  closedSubMers.map(function(mg) { return buildSubMerCardHtml(mg, false); }).join('') +
+                '</div>' +
+              '</div>';
+          }
+        } else {
+          subBodyHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">' +
+            subMerList.map(function(mg) { return buildSubMerCardHtml(mg, false); }).join('') +
+          '</div>';
+        }
+
         panel.innerHTML =
-          '<div class="flex items-center justify-between pb-1.5 border-b border-teal-200/80">' +
-            '<span class="text-xs font-extrabold text-slate-900">' + escapeHtml(targetSubCat) + ' (' + subItems.length + ' movs)</span>' +
+          '<div class="flex items-center justify-between pb-1.5 mb-2 border-b border-teal-200/80">' +
+            '<span class="text-xs font-extrabold text-slate-900">' + escapeHtml(targetSubCat) + ' (' + subMerList.length + (subMerList.length === 1 ? ' comercio' : ' comercios') + ' · ' + subItems.length + ' movs)</span>' +
             '<button type="button" data-close-top-kpi="1" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 px-2 py-0.5 rounded-lg">✕ Cerrar</button>' +
           '</div>' +
-          '<div class="divide-y divide-slate-100 text-[11px]">' +
-            subItems.map(function(it) {
-              return '<div class="py-1.5 flex items-center justify-between gap-2">' +
-                '<div class="truncate text-slate-700">' +
-                  '<span class="font-mono text-slate-400 mr-1.5">' + escapeHtml(it.fecha) + '</span>' +
-                  '<span class="font-semibold text-slate-900">' + escapeHtml(it.detalle) + '</span>' +
-                  '<span class="text-slate-500 ml-1">(' + escapeHtml(it.medio) + ' • ' + escapeHtml(it.tarjeta) + ')</span>' +
-                '</div>' +
-                '<span class="font-bold text-slate-900 whitespace-nowrap">' + formatCLP(it.monto) + '</span>' +
-              '</div>';
-            }).join('') +
-          '</div>';
+          '<div class="space-y-2">' + subBodyHtml + '</div>';
         return;
       }
 
@@ -8156,87 +8781,19 @@
         });
         gfEntries.sort(function(a, b) { return b.val - a.val; });
 
-        if (!gfEntries.length) {
-          panel.innerHTML = '<div class="text-xs text-slate-500 py-1 text-center">No hay gastos fijos registrados en este mes.</div>';
-          return;
-        }
-
         const totalGf = Math.max(1, (mode === 'GF_ALL') ? (Number(b.gf || 0) + Number(b.sup || 0)) : (mode === 'GF_REMAINDER' && _treeRef ? Number(_treeRef.gfRemainderSpent || 0) : Number(b.gf || 0)));
-        const openEntries = gfEntries.filter(function(e) { return Boolean(state.expandedTopGfCategories[e.cat]); });
-        const closedEntries = gfEntries.filter(function(e) { return !state.expandedTopGfCategories[e.cat]; });
-
-        const buildGfCardHtml = function(entry, isOpen) {
-          const chev = isOpen ? '▼' : '▶';
-          const pct = Math.min(100, Math.max(3, Math.round((entry.val / totalGf) * 100)));
-          let itemsHtml = '';
-          if (isOpen) {
-            itemsHtml = '<div class="mt-2 pl-2.5 pr-2 py-1.5 rounded-xl bg-slate-50 border border-teal-200/80 divide-y divide-slate-100 text-[11px]">' +
-              entry.items.map(function(it) {
-                const cBadge = (it.cuotas && it.cuotas !== 'Sin cuotas')
-                  ? ' <span class="text-[10px] bg-amber-100 text-amber-800 px-1.5 py-0.5 rounded font-semibold">' + escapeHtml(it.cuotas) + '</span>'
-                  : '';
-                return '<div class="py-1.5 flex items-center justify-between gap-2">' +
-                  '<div class="truncate text-slate-700">' +
-                    '<span class="font-mono text-slate-400 mr-1.5">' + escapeHtml(it.fecha) + '</span>' +
-                    '<span class="font-semibold text-slate-900">' + escapeHtml(it.detalle) + '</span>' +
-                    '<span class="text-slate-500 ml-1">(' + escapeHtml(it.medio) + ' • ' + escapeHtml(it.tarjeta) + ')</span>' +
-                    cBadge +
-                  '</div>' +
-                  '<span class="font-bold text-slate-900 whitespace-nowrap">' + formatCLP(it.monto) + '</span>' +
-                '</div>';
-              }).join('') +
-            '</div>';
-          }
-
-          const cardBorderCls = isOpen
-            ? 'bg-white border-2 border-teal-500 shadow-md ring-2 ring-teal-500/15'
-            : 'bg-white/90 hover:bg-white border border-slate-200 shadow-sm';
-
-          return '<div class="rounded-xl p-2.5 transition ' + cardBorderCls + '">' +
-            '<button type="button" data-top-gf-cat="' + escapeHtml(entry.cat) + '" class="w-full text-left space-y-1.5">' +
-              '<div class="flex items-center justify-between text-xs">' +
- '<span class="font-bold text-slate-800 flex items-center gap-1.5">' +
- '<span class="text-[10px] text-teal-700 w-3 inline-block">' + chev + '</span>' +
- '<span>' + escapeHtml(entry.cat) + '</span>' +
- '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-slate-100 text-slate-600 font-semibold">' + entry.items.length + (entry.items.length === 1 ? ' mov.' : ' movs.') + '</span>' +
- '</span>' +
- '<span class="font-extrabold text-slate-900">' + formatCLP(entry.val) + ' <span class="text-[10px] font-normal text-slate-500">(' + pct + '%)</span></span>' +
- '</div>' +
- '<div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">' +
- '<div class="h-full bg-teal-600 rounded-full" style="width:' + pct + '%"></div>' +
- '</div>' +
- '</button>' +
-            itemsHtml +
-          '</div>';
-        };
-
-        let bodySectionsHtml = '';
-        if (openEntries.length > 0) {
-          const openGridCls = openEntries.length === 1 ? 'grid grid-cols-1 md:grid-cols-6 gap-2 items-start' : 'grid grid-cols-1 md:grid-cols-2 gap-2 items-start';
-          bodySectionsHtml +=
-            '<div class="' + openGridCls + '">' +
-              openEntries.map(function(e) { const card = buildGfCardHtml(e, true); return openEntries.length === 1 ? ('<div class="md:col-start-2 md:col-span-4">' + card + '</div>') : card; }).join('') +
-            '</div>';
-
-          if (closedEntries.length > 0) {
-            bodySectionsHtml +=
-              '<div class="pt-2 border-t border-slate-200/80">' +
-                '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">' +
-                  closedEntries.map(function(e) { return buildGfCardHtml(e, false); }).join('') +
-                '</div>' +
-              '</div>';
-          }
-        } else {
-          bodySectionsHtml = '<div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">' +
-            gfEntries.map(function(e) { return buildGfCardHtml(e, false); }).join('') +
-          '</div>';
-        }
-
-        panel.innerHTML =
-          (showDrillGuide
-            ? '<div class="sec-intro-tip mb-2 flex items-start justify-between gap-2 text-[11px] bg-blue-50/90 border border-blue-200 text-slate-700 rounded-xl px-2.5 py-1.5"><span>Toca una categoría para ver el detalle de movimientos.</span><button type="button" data-dismiss-tip="drilldown_guide" class="shrink-0 font-bold text-slate-500 hover:text-slate-900 px-1" title="No volver a mostrar">✕</button></div>'
-            : '') +
-          '<div class="space-y-2">' + bodySectionsHtml + '</div>';
+        if (!state.expandedTopGfCategories) state.expandedTopGfCategories = {};
+        if (!state.expandedTopGfMerchants) state.expandedTopGfMerchants = {};
+        _renderThreeLevelCatDrill(
+          gfEntries,
+          totalGf,
+          'data-top-gf-cat',
+          state.expandedTopGfCategories,
+          'data-top-gf-mer',
+          state.expandedTopGfMerchants,
+          'No hay gastos fijos registrados en este mes.',
+          'Toca una categoría para ver sus comercios y luego el detalle.'
+        );
 
       } else if (mode === 'SUP') {
         const catItemsMap = b.cat_items || {};
@@ -11073,14 +11630,16 @@
               _savNamesSet[sName] = true;
             }
           } else if (tipo === 'Gasto') {
-            const isPagoPersCF = (grp === 'Pago Personal' || cat === 'Pago Personal' || m.dist_item_id === 'personal');
-            const isCustomBolsaCF = (grp === 'Bolsa Presupuesto' || Boolean(m.dist_item_id && m.dist_item_id !== 'gf' && m.dist_item_id !== 'ahorro' && m.dist_item_id !== 'personal'));
-            if (grp === 'Créditos' || cat === 'Crédito / Préstamo' || m.pago_subtipo === 'CREDITO_PRESTAMO') {
+            const effGrpCF = String(grp || resolveBudgetGroupClient(tipo, cat));
+            const isPersExpCF = (cat === 'Gasto personal' || (cat === 'ESPECIAL' && String(m.estado_reembolso) !== 'No aplica'));
+            const isPagoPersCF = (effGrpCF === 'Pago Personal' || cat === 'Pago Personal' || m.dist_item_id === 'personal');
+            const isCustomBolsaCF = (effGrpCF === 'Bolsa Presupuesto' || Boolean(m.dist_item_id && m.dist_item_id !== 'gf' && m.dist_item_id !== 'ahorro' && m.dist_item_id !== 'personal'));
+            if (effGrpCF === 'Créditos' || cat === 'Crédito / Préstamo' || m.pago_subtipo === 'CREDITO_PRESTAMO') {
               const lName = String(m.pago_destino || m.detalle || 'Crédito').replace(/^Pago\s+/i, '').trim() || 'Crédito';
               bd.loans[lName] = (bd.loans[lName] || 0) + Math.abs(amt);
               _loanNamesSet[lName] = true;
-            } else if (!isPagoPersCF && !isCustomBolsaCF && grp === 'Puntual') {
-              const pLbl = String(m.detalle || cat || 'Gastos Variables').split(' — ')[0].trim() || 'Gastos Variables';
+            } else if (!isPersExpCF && !isPagoPersCF && !isCustomBolsaCF && effGrpCF === 'Puntual') {
+              const pLbl = String(cat || 'Gastos Variables').trim() || 'Gastos Variables';
               bd.puntItems[pLbl] = (bd.puntItems[pLbl] || 0) + Math.abs(amt);
               _puntItemsSet[pLbl] = true;
             }
@@ -15763,7 +16322,9 @@
         const toggleBtn = e.target.closest('[data-top-kpi-toggle]');
           if (toggleBtn) {
             const targetMode = toggleBtn.getAttribute('data-top-kpi-toggle');
-            state.activeTopKpiDrilldown = (state.activeTopKpiDrilldown === targetMode) ? null : targetMode;
+            const _wasSameTop = (state._prevDrilldownTarget !== 'STRIP' && state.activeTopKpiDrilldown === targetMode);
+          delete state._prevDrilldownTarget;
+          state.activeTopKpiDrilldown = _wasSameTop ? null : targetMode;
             renderOnlyTopDrill();
             return;
           }
@@ -15781,11 +16342,113 @@
             }
             return;
           }
+          const gfMerBtn = e.target.closest('[data-top-gf-mer]');
+          if (gfMerBtn) {
+            const cName = gfMerBtn.getAttribute('data-cat') || '';
+            const mKey = gfMerBtn.getAttribute('data-mer') || '';
+            if (mKey) {
+              if (!state.expandedTopGfMerchants) state.expandedTopGfMerchants = {};
+              const fullK = String(state.selectedMonth || '') + '||' + cName + '||' + mKey;
+              state.expandedTopGfMerchants[fullK] = !state.expandedTopGfMerchants[fullK];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
+          const varCatBtn = e.target.closest('[data-top-var-cat]');
+          if (varCatBtn) {
+            const catName = varCatBtn.getAttribute('data-top-var-cat');
+            if (catName) {
+              if (!state.expandedTopVarCategories) state.expandedTopVarCategories = {};
+              state.expandedTopVarCategories[catName] = !state.expandedTopVarCategories[catName];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
+          const varMerBtn = e.target.closest('[data-top-var-mer]');
+          if (varMerBtn) {
+            const cName = varMerBtn.getAttribute('data-cat') || '';
+            const mKey = varMerBtn.getAttribute('data-mer') || '';
+            if (mKey) {
+              if (!state.expandedTopVarMerchants) state.expandedTopVarMerchants = {};
+              const fullK = String(state.selectedMonth || '') + '||' + cName + '||' + mKey;
+              state.expandedTopVarMerchants[fullK] = !state.expandedTopVarMerchants[fullK];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
+          const subMerBtn = e.target.closest('[data-top-subcat-mer]');
+          if (subMerBtn) {
+            const cName = subMerBtn.getAttribute('data-cat') || '';
+            const mKey = subMerBtn.getAttribute('data-mer') || '';
+            if (mKey) {
+              if (!state.expandedTopSubcatMerchants) state.expandedTopSubcatMerchants = {};
+              const fullK = String(state.selectedMonth || '') + '||' + cName + '||' + mKey;
+              state.expandedTopSubcatMerchants[fullK] = !state.expandedTopSubcatMerchants[fullK];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
           const supDetBtn = e.target.closest('[data-top-sup-det]');
           if (supDetBtn) {
             const detKey = supDetBtn.getAttribute('data-top-sup-det');
             if (detKey) {
               state.expandedTopSupDetails[detKey] = !state.expandedTopSupDetails[detKey];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
+          const persPersonBtn = e.target.closest('[data-top-pers-person]');
+          if (persPersonBtn) {
+            const pName = persPersonBtn.getAttribute('data-top-pers-person');
+            if (pName) {
+              if (!state.expandedTopPersPeople) state.expandedTopPersPeople = {};
+              state.expandedTopPersPeople[pName] = !state.expandedTopPersPeople[pName];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
+          const persKindBtn = e.target.closest('[data-top-pers-kind]');
+          if (persKindBtn) {
+            const kName = persKindBtn.getAttribute('data-top-pers-kind') || '';
+            const pName = persKindBtn.getAttribute('data-person') || '';
+            if (kName && pName) {
+              if (!state.expandedTopPersKinds) state.expandedTopPersKinds = {};
+              const fullK = String(state.selectedMonth || '').slice(0, 7) + '||' + pName + '||' + kName;
+              state.expandedTopPersKinds[fullK] = !state.expandedTopPersKinds[fullK];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
+          const persMerBtn = e.target.closest('[data-top-pers-mer]');
+          if (persMerBtn) {
+            const pName = persMerBtn.getAttribute('data-person') || '';
+            const mKey = persMerBtn.getAttribute('data-mer') || '';
+            if (pName && mKey) {
+              if (!state.expandedTopPersMerchants) state.expandedTopPersMerchants = {};
+              const fullK = String(state.selectedMonth || '').slice(0, 7) + '||' + pName + '||' + mKey;
+              state.expandedTopPersMerchants[fullK] = !state.expandedTopPersMerchants[fullK];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
+          const ingTypeBtn = e.target.closest('[data-top-ing-type]');
+          if (ingTypeBtn) {
+            const tName = ingTypeBtn.getAttribute('data-top-ing-type');
+            if (tName) {
+              if (!state.expandedTopIngTypes) state.expandedTopIngTypes = {};
+              state.expandedTopIngTypes[tName] = !state.expandedTopIngTypes[tName];
+              renderOnlyTopDrill();
+            }
+            return;
+          }
+          const ingDetBtn = e.target.closest('[data-top-ing-det]');
+          if (ingDetBtn) {
+            const tName = ingDetBtn.getAttribute('data-ing-type') || '';
+            const dKey = ingDetBtn.getAttribute('data-ing-det') || '';
+            if (tName && dKey) {
+              if (!state.expandedTopIngDetails) state.expandedTopIngDetails = {};
+              const fullK = String(state.selectedMonth || '').slice(0, 7) + '||' + tName + '||' + dKey;
+              state.expandedTopIngDetails[fullK] = !state.expandedTopIngDetails[fullK];
               renderOnlyTopDrill();
             }
             return;
@@ -22912,6 +23575,7 @@
         totalPersPend += val;
         if (!_anyReqDev) {
           if (visiblePeople.length > 1) persParts.push(p.nombre.slice(0, 1).toUpperCase() + ': ' + (masked ? '$•••' : formatCLP(val)));
+          else persParts.push(p.nombre + ': ' + (masked ? '$•••' : formatCLP(val)));
         } else if (visiblePeople.length === 1) {
           persParts.push((_persMode === 'GASTADO' ? 'Gastado: ' : 'Adeudado: ') + (masked ? '$•••' : formatCLP(val)));
         } else {
@@ -23547,7 +24211,9 @@
         const homeToggleBtn = e.target.closest('#tab-inicio [data-top-kpi-toggle]');
         if (homeToggleBtn) {
           const targetMode = homeToggleBtn.getAttribute('data-top-kpi-toggle');
-          state.activeTopKpiDrilldown = (state.activeTopKpiDrilldown === targetMode) ? null : targetMode;
+          const _wasSameTop = (state._prevDrilldownTarget !== 'STRIP' && state.activeTopKpiDrilldown === targetMode);
+          delete state._prevDrilldownTarget;
+          state.activeTopKpiDrilldown = _wasSameTop ? null : targetMode;
           const agg = state._lastAggregates || computeAggregates();
           const curM = state.selectedMonth;
           const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
@@ -23577,6 +24243,64 @@
           }
           return;
         }
+        const homeGfMerBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-gf-mer], #homePcStripDrilldownPanel [data-top-gf-mer]');
+        if (homeGfMerBtn) {
+          const cName = homeGfMerBtn.getAttribute('data-cat') || '';
+          const mKey = homeGfMerBtn.getAttribute('data-mer') || '';
+          if (mKey) {
+            if (!state.expandedTopGfMerchants) state.expandedTopGfMerchants = {};
+            const curM = state.selectedMonth;
+            const fullK = String(curM || '') + '||' + cName + '||' + mKey;
+            state.expandedTopGfMerchants[fullK] = !state.expandedTopGfMerchants[fullK];
+            const agg = state._lastAggregates || computeAggregates();
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
+        const homeVarCatBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-var-cat], #homePcStripDrilldownPanel [data-top-var-cat]');
+        if (homeVarCatBtn) {
+          const catName = homeVarCatBtn.getAttribute('data-top-var-cat');
+          if (catName) {
+            if (!state.expandedTopVarCategories) state.expandedTopVarCategories = {};
+            state.expandedTopVarCategories[catName] = !state.expandedTopVarCategories[catName];
+            const agg = state._lastAggregates || computeAggregates();
+            const curM = state.selectedMonth;
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
+        const homeVarMerBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-var-mer], #homePcStripDrilldownPanel [data-top-var-mer]');
+        if (homeVarMerBtn) {
+          const cName = homeVarMerBtn.getAttribute('data-cat') || '';
+          const mKey = homeVarMerBtn.getAttribute('data-mer') || '';
+          if (mKey) {
+            if (!state.expandedTopVarMerchants) state.expandedTopVarMerchants = {};
+            const curM = state.selectedMonth;
+            const fullK = String(curM || '') + '||' + cName + '||' + mKey;
+            state.expandedTopVarMerchants[fullK] = !state.expandedTopVarMerchants[fullK];
+            const agg = state._lastAggregates || computeAggregates();
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
+        const homeSubMerBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-subcat-mer], #homePcStripDrilldownPanel [data-top-subcat-mer]');
+        if (homeSubMerBtn) {
+          const cName = homeSubMerBtn.getAttribute('data-cat') || '';
+          const mKey = homeSubMerBtn.getAttribute('data-mer') || '';
+          if (mKey) {
+            if (!state.expandedTopSubcatMerchants) state.expandedTopSubcatMerchants = {};
+            const curM = state.selectedMonth;
+            const fullK = String(curM || '') + '||' + cName + '||' + mKey;
+            state.expandedTopSubcatMerchants[fullK] = !state.expandedTopSubcatMerchants[fullK];
+            const agg = state._lastAggregates || computeAggregates();
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
         const homeSupDetBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-sup-det], #homePcStripDrilldownPanel [data-top-sup-det]');
         if (homeSupDetBtn) {
           const detKey = homeSupDetBtn.getAttribute('data-top-sup-det');
@@ -23584,6 +24308,77 @@
             state.expandedTopSupDetails[detKey] = !state.expandedTopSupDetails[detKey];
             const agg = state._lastAggregates || computeAggregates();
             const curM = state.selectedMonth;
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
+        const homePersPersonBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-pers-person], #homePcStripDrilldownPanel [data-top-pers-person]');
+        if (homePersPersonBtn) {
+          const pName = homePersPersonBtn.getAttribute('data-top-pers-person');
+          if (pName) {
+            if (!state.expandedTopPersPeople) state.expandedTopPersPeople = {};
+            state.expandedTopPersPeople[pName] = !state.expandedTopPersPeople[pName];
+            const agg = state._lastAggregates || computeAggregates();
+            const curM = state.selectedMonth;
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
+        const homePersKindBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-pers-kind], #homePcStripDrilldownPanel [data-top-pers-kind]');
+        if (homePersKindBtn) {
+          const kName = homePersKindBtn.getAttribute('data-top-pers-kind') || '';
+          const pName = homePersKindBtn.getAttribute('data-person') || '';
+          if (kName && pName) {
+            if (!state.expandedTopPersKinds) state.expandedTopPersKinds = {};
+            const curM = state.selectedMonth;
+            const fullK = String(curM || '').slice(0, 7) + '||' + pName + '||' + kName;
+            state.expandedTopPersKinds[fullK] = !state.expandedTopPersKinds[fullK];
+            const agg = state._lastAggregates || computeAggregates();
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
+        const homePersMerBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-pers-mer], #homePcStripDrilldownPanel [data-top-pers-mer]');
+        if (homePersMerBtn) {
+          const pName = homePersMerBtn.getAttribute('data-person') || '';
+          const mKey = homePersMerBtn.getAttribute('data-mer') || '';
+          if (pName && mKey) {
+            if (!state.expandedTopPersMerchants) state.expandedTopPersMerchants = {};
+            const curM = state.selectedMonth;
+            const fullK = String(curM || '').slice(0, 7) + '||' + pName + '||' + mKey;
+            state.expandedTopPersMerchants[fullK] = !state.expandedTopPersMerchants[fullK];
+            const agg = state._lastAggregates || computeAggregates();
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
+        const homeIngTypeBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-ing-type], #homePcStripDrilldownPanel [data-top-ing-type]');
+        if (homeIngTypeBtn) {
+          const tName = homeIngTypeBtn.getAttribute('data-top-ing-type');
+          if (tName) {
+            if (!state.expandedTopIngTypes) state.expandedTopIngTypes = {};
+            state.expandedTopIngTypes[tName] = !state.expandedTopIngTypes[tName];
+            const agg = state._lastAggregates || computeAggregates();
+            const curM = state.selectedMonth;
+            const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
+            renderTopKpiDrilldown(b, curM);
+          }
+          return;
+        }
+        const homeIngDetBtn = e.target.closest('#homeKpiDrilldownPanel [data-top-ing-det], #homePcStripDrilldownPanel [data-top-ing-det]');
+        if (homeIngDetBtn) {
+          const tName = homeIngDetBtn.getAttribute('data-ing-type') || '';
+          const dKey = homeIngDetBtn.getAttribute('data-ing-det') || '';
+          if (tName && dKey) {
+            if (!state.expandedTopIngDetails) state.expandedTopIngDetails = {};
+            const curM = state.selectedMonth;
+            const fullK = String(curM || '').slice(0, 7) + '||' + tName + '||' + dKey;
+            state.expandedTopIngDetails[fullK] = !state.expandedTopIngDetails[fullK];
+            const agg = state._lastAggregates || computeAggregates();
             const b = agg.byMonth[curM] || createEmptyMonthBucket(curM);
             renderTopKpiDrilldown(b, curM);
           }
@@ -29576,6 +30371,8 @@
         if (typeof saveAllStateInstant === 'function') saveAllStateInstant(false);
         state.activeTopKpiDrilldown = null;
         window._activeHomeFlujoSub = '';
+        window._activeHomeFlujoLeaf = '';
+        window._activeHomeFlujoDetail = '';
         const agg0 = state._lastAggregates || computeAggregates();
         if (typeof renderHomeDashboard === 'function') renderHomeDashboard(agg0, state.selectedMonth);
         const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
@@ -29586,12 +30383,24 @@
         const backBtn = e.target && e.target.closest ? e.target.closest('[data-flujo-back]') : null;
         if (backBtn) {
           const target = backBtn.getAttribute('data-flujo-back');
-          if (target === 'SUB') {
+          if (target === 'LEAF') {
+            window._activeHomeFlujoDetail = '';
+          } else if (target === 'SUB') {
             window._activeHomeFlujoLeaf = '';
+            window._activeHomeFlujoDetail = '';
           } else {
             window._activeHomeFlujoSub = '';
             window._activeHomeFlujoLeaf = '';
+            window._activeHomeFlujoDetail = '';
           }
+          const agg0 = state._lastAggregates || computeAggregates();
+          const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
+          if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
+          return;
+        }
+        const detailBtn = e.target && e.target.closest ? e.target.closest('[data-flujo-detail]') : null;
+        if (detailBtn) {
+          window._activeHomeFlujoDetail = detailBtn.getAttribute('data-flujo-detail') || '';
           const agg0 = state._lastAggregates || computeAggregates();
           const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
           if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
@@ -29600,6 +30409,7 @@
         const leafBtn = e.target && e.target.closest ? e.target.closest('[data-flujo-leaf]') : null;
         if (leafBtn) {
           window._activeHomeFlujoLeaf = leafBtn.getAttribute('data-flujo-leaf') || '';
+          window._activeHomeFlujoDetail = '';
           const agg0 = state._lastAggregates || computeAggregates();
           const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
           if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
@@ -29609,15 +30419,17 @@
         if (subBtn) {
           window._activeHomeFlujoSub = subBtn.getAttribute('data-flujo-sub') || '';
           window._activeHomeFlujoLeaf = '';
+          window._activeHomeFlujoDetail = '';
           const agg0 = state._lastAggregates || computeAggregates();
           const b0 = (agg0 && agg0.byMonth && agg0.byMonth[state.selectedMonth]) ? agg0.byMonth[state.selectedMonth] : createEmptyMonthBucket(state.selectedMonth);
           if (typeof renderTopKpiDrilldown === 'function') renderTopKpiDrilldown(b0, state.selectedMonth);
           return;
         }
-        // Reset sub/leaf when switching top-level KPI button
+        // Reset sub/leaf/detail when switching top-level KPI button
         if (e.target && e.target.closest && e.target.closest('[data-top-kpi-toggle]')) {
           window._activeHomeFlujoSub = '';
           window._activeHomeFlujoLeaf = '';
+          window._activeHomeFlujoDetail = '';
         }
       });
 
@@ -29737,6 +30549,7 @@
           state.activeTopKpiDrilldown = sameOpen ? null : targetMode;
           window._activeHomeFlujoSub = '';
           window._activeHomeFlujoLeaf = '';
+          window._activeHomeFlujoDetail = '';
           const agg0 = state._lastAggregates || computeAggregates();
           const curM = state.selectedMonth;
           const b0 = (agg0 && agg0.byMonth && agg0.byMonth[curM]) ? agg0.byMonth[curM] : createEmptyMonthBucket(curM);
@@ -29745,6 +30558,7 @@
           return;
         }
         if (e.target && e.target.closest && e.target.closest('#tab-inicio [data-top-kpi-toggle]')) {
+          state._prevDrilldownTarget = state._drilldownTarget || 'TOP';
           state._drilldownTarget = 'TOP';
         }
       }, true);
