@@ -24,7 +24,7 @@ jobs:
           node-version: '20'
 
       - name: Configurar Java 17 (Android Gradle)
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: 'temurin'
           java-version: '17'
@@ -39,24 +39,93 @@ jobs:
           npx cap add android
           npx cap sync android
 
-      - name: Generar iconos y splash screen nativos
+      - name: Generar iconos Android nativos y splash screen
         run: |
-          mkdir -p assets
-          if [ -f "icon-1024.png" ]; then
-            cp icon-1024.png assets/icon-only.png
-            cp icon-1024.png assets/splash.png
-          elif [ -f "icon-1024.jpg" ]; then
-            cp icon-1024.jpg assets/icon-only.png
-            cp icon-1024.jpg assets/splash.png
-          else
-            cp icon-512.png assets/icon-only.png
-            cp icon-512.png assets/splash.png
-          fi
-          npx capacitor-assets generate --android \
-            --iconBackgroundColor '#0A2558' \
-            --iconBackgroundColorDark '#0A2558' \
-            --splashBackgroundColor '#0A2558' \
-            --splashBackgroundColorDark '#0A2558'
+          python3 -m venv /tmp/ico-env
+          /tmp/ico-env/bin/pip install --quiet pillow
+          /tmp/ico-env/bin/python - << 'EOF'
+          import os, glob
+          from PIL import Image
+
+          res_dir = "android/app/src/main/res"
+          src_path = next((p for p in ["icon-1024.png", "icon-1024.jpg", "icon-512.png"] if os.path.exists(p)), None)
+          if not src_path:
+              raise RuntimeError("No se encontró icon-1024.png ni icon-512.png")
+
+          # 1. Borrar iconos por defecto de Capacitor que bloquean el icono propio
+          for pattern in [
+              f"{res_dir}/mipmap-*/ic_launcher*",
+              f"{res_dir}/drawable*/ic_launcher*",
+          ]:
+              for f in glob.glob(pattern):
+                  os.remove(f)
+
+          bg_hex = "#0D1D34"
+          bg_rgb = (13, 29, 52, 255)
+          src = Image.open(src_path).convert("RGBA")
+
+          densities = {
+              "mdpi": (48, 108),
+              "hdpi": (72, 162),
+              "xhdpi": (96, 216),
+              "xxhdpi": (144, 324),
+              "xxxhdpi": (192, 432),
+          }
+
+          # 2. Generar mipmap legacy + foreground adaptativo (zona segura 72%)
+          for name, (legacy_sz, fg_sz) in densities.items():
+              out_dir = os.path.join(res_dir, f"mipmap-{name}")
+              os.makedirs(out_dir, exist_ok=True)
+
+              legacy_bg = Image.new("RGBA", (legacy_sz, legacy_sz), bg_rgb)
+              legacy_fg = src.resize((legacy_sz, legacy_sz), Image.Resampling.LANCZOS)
+              legacy_bg.alpha_composite(legacy_fg)
+              legacy_bg.save(os.path.join(out_dir, "ic_launcher.png"))
+              legacy_bg.save(os.path.join(out_dir, "ic_launcher_round.png"))
+
+              fg_canvas = Image.new("RGBA", (fg_sz, fg_sz), (0, 0, 0, 0))
+              inner = int(fg_sz * 0.72)
+              fg_icon = src.resize((inner, inner), Image.Resampling.LANCZOS)
+              offset = (fg_sz - inner) // 2
+              fg_canvas.alpha_composite(fg_icon, (offset, offset))
+              fg_canvas.save(os.path.join(out_dir, "ic_launcher_foreground.png"))
+
+          # 3. Escribir XML de icono adaptativo (Android 8+)
+          values_dir = os.path.join(res_dir, "values")
+          os.makedirs(values_dir, exist_ok=True)
+          with open(os.path.join(values_dir, "ic_launcher_background.xml"), "w", encoding="utf-8") as f:
+              f.write(
+                  '<?xml version="1.0" encoding="utf-8"?>\n'
+                  '<resources>\n'
+                  f'    <color name="ic_launcher_background">{bg_hex}</color>\n'
+                  '</resources>\n'
+              )
+
+          anydpi_dir = os.path.join(res_dir, "mipmap-anydpi-v26")
+          os.makedirs(anydpi_dir, exist_ok=True)
+          adaptive_xml = (
+              '<?xml version="1.0" encoding="utf-8"?>\n'
+              '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+              '    <background android:drawable="@color/ic_launcher_background"/>\n'
+              '    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>\n'
+              '</adaptive-icon>\n'
+          )
+          for xml_name in ["ic_launcher.xml", "ic_launcher_round.xml"]:
+              with open(os.path.join(anydpi_dir, xml_name), "w", encoding="utf-8") as f:
+                  f.write(adaptive_xml)
+
+          # 4. Reemplazar splash screens existentes con fondo #0D1D34 e icono centrado
+          for splash_file in glob.glob(f"{res_dir}/drawable*/splash.png"):
+              with Image.open(splash_file) as sp:
+                  w, h = sp.size
+              canvas = Image.new("RGBA", (w, h), bg_rgb)
+              logo_sz = int(min(w, h) * 0.35)
+              logo = src.resize((logo_sz, logo_sz), Image.Resampling.LANCZOS)
+              canvas.alpha_composite(logo, ((w - logo_sz) // 2, (h - logo_sz) // 2))
+              canvas.save(splash_file)
+
+          print("Iconos Android y splash generados correctamente desde", src_path)
+          EOF
 
       - name: Compilar APK con Gradle
         working-directory: android
