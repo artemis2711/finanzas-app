@@ -1,0 +1,83 @@
+name: Compilar APK Android (Capacitor)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'capacitor.config.json'
+      - 'package.json'
+      - 'icon-1024.*'
+      - '.github/workflows/build-apk.yml'
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Configurar Java 17 (Android Gradle)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Instalar dependencias de Capacitor
+        run: npm install --no-audit --no-fund
+
+      - name: Preparar carpeta web (www) y proyecto Android
+        run: |
+          mkdir -p www
+          cp index.html sw.js manifest.json icon-192.png icon-512.png www/
+          npx cap add android
+          npx cap sync android
+
+      - name: Generar iconos y splash screen nativos
+        run: |
+          mkdir -p assets
+          if [ -f "icon-1024.png" ]; then
+            cp icon-1024.png assets/icon-only.png
+            cp icon-1024.png assets/splash.png
+          elif [ -f "icon-1024.jpg" ]; then
+            cp icon-1024.jpg assets/icon-only.png
+            cp icon-1024.jpg assets/splash.png
+          else
+            cp icon-512.png assets/icon-only.png
+            cp icon-512.png assets/splash.png
+          fi
+          npx capacitor-assets generate --android \
+            --iconBackgroundColor '#0A2558' \
+            --iconBackgroundColorDark '#0A2558' \
+            --splashBackgroundColor '#0A2558' \
+            --splashBackgroundColorDark '#0A2558'
+
+      - name: Compilar APK con Gradle
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: Nombrar APK según versión de index.html
+        id: version
+        run: |
+          APP_BUILD=$(grep -oE 'name="app-build" content="[^"]+"' index.html | head -n 1 | sed -E 's/.*content="([^"]+)"/\1/')
+          if [ -z "$APP_BUILD" ]; then
+            APP_BUILD="latest"
+          fi
+          APK_NAME="Finanzas-Personales-${APP_BUILD}.apk"
+          cp android/app/build/outputs/apk/debug/app-debug.apk "${APK_NAME}"
+          echo "apk_name=${APK_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Publicar APK descargable
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.version.outputs.apk_name }}
+          path: ${{ steps.version.outputs.apk_name }}
+          retention-days: 30
