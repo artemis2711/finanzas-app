@@ -1,0 +1,20 @@
+{
+  "name": "finanzas-personales-app",
+  "version": "2.6.0",
+  "private": true,
+  "description": "Contenedor Android (Capacitor) con actualización OTA desde GitHub Pages para Finanzas Personales.",
+  "scripts": {
+    "prepare:www": "mkdir -p www && cp index.html sw.js manifest.json icon-192.png icon-512.png www/",
+    "cap:sync": "npm run prepare:www && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.2.0",
+    "@capacitor/app": "^6.0.2",
+    "@capacitor/core": "^6.2.0",
+    "@capacitor/local-notifications": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/assets": "^3.0.5",
+    "@capacitor/cli": "^6.2.0"
+  }
+}

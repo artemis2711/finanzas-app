@@ -1,0 +1,22 @@
+{
+  "appId": "cl.artemis2711.finanzas",
+  "appName": "Finanzas Personales",
+  "webDir": "www",
+  "server": {
+    "url": "https://artemis2711.github.io/finanzas-app/",
+    "cleartext": false,
+    "allowNavigation": [
+      "artemis2711.github.io",
+      "*.supabase.co"
+    ]
+  },
+  "android": {
+    "backgroundColor": "#0A2558",
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "iconColor": "#0A2558"
+    }
+  }
+}
