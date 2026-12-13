@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Finanzas Personales — App Móvil</title>
   <meta name="theme-color" content="#0A2558" />
-  <meta name="app-build" content="2.6.0-alpha.124" />
-  <meta name="app-notes" content="Desglose de Gastos Personales con tarjetas Gastado y Devuelto por persona." />
+  <meta name="app-build" content="2.6.0-alpha.129" />
+  <meta name="app-notes" content="Nuevo Modo Tablet optimizado para iPad 6ª generación (768px) junto a Vista móvil y Vista PC." />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="manifest" href="manifest.json" />
@@ -846,166 +846,167 @@
       #homeQuickAccessGrid { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
       body:not(.on-home-tab) #mobileNavBar { display: flex !important; }
       body:not(.on-home-tab) { padding-bottom: 5.5rem !important; }
-      #btnTogglePcMobileView, #btnExitForceMobileFloat, #drawerShowTopRibbonWrap { display: none !important; }
+      #btnTogglePcMobileView, #btnTogglePcTabletView, #btnExitForceMobileFloat, #drawerShowTopRibbonWrap { display: none !important; }
     }
     @media (min-width: 768px) {
       /* Modo PC (por defecto en pantallas >= 768px que no estén en modo móvil forzado) */
-      body:not(.force-mobile-view) #desktopNavBar { display: flex !important; }
-      body:not(.force-mobile-view) #mobileNavBar { display: none !important; }
-      body:not(.force-mobile-view) #homeQuickAccessGrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
-      body:not(.force-mobile-view) { padding-bottom: 1.5rem !important; }
-      body:not(.force-mobile-view) #btnTogglePcMobileView { display: inline-flex !important; }
-      body:not(.force-mobile-view) #btnExitForceMobileFloat { display: none !important; }
-      body:not(.force-mobile-view) .matrix-window-bar { display: none !important; }
-      body:not(.force-mobile-view) #debtsTableCompactControls { display: none !important; }
-      body:not(.force-mobile-view) #homeQuickAccessSection { display: none !important; }
-      body:not(.force-mobile-view) #homePcDashboardGrid { display: block !important; }
-      body:not(.force-mobile-view) #homeLastMovSection { display: none !important; }
-      body:not(.force-mobile-view):not([data-ui-level="basic"]) #homeRecurringSection { display: none !important; }
-      body:not(.force-mobile-view) #homeSavingsLiquidityRow {
+      body:not(.force-mobile-view):not(.force-tablet-view) #desktopNavBar { display: flex !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #mobileNavBar { display: none !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeQuickAccessGrid { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) { padding-bottom: 1.5rem !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnTogglePcMobileView,
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnTogglePcTabletView { display: inline-flex !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnExitForceMobileFloat { display: none !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) .matrix-window-bar { display: none !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #debtsTableCompactControls { display: none !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeQuickAccessSection { display: none !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcDashboardGrid { display: block !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeLastMovSection { display: none !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view):not([data-ui-level="basic"]) #homeRecurringSection { display: none !important; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSavingsLiquidityRow {
         display: grid !important;
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
         gap: 0.75rem !important;
         align-items: stretch !important;
       }
-      body[data-mod-savings="0"]:not(.force-mobile-view) #homeSavingsLiquidityRow {
+      body[data-mod-savings="0"]:not(.force-mobile-view):not(.force-tablet-view) #homeSavingsLiquidityRow {
         grid-template-columns: minmax(0, 1fr) !important;
       }
       /* Tablas de 12 meses en pantallas medianas (768px-1119px): scroll horizontal limpio sin colisión */
-      body:not(.force-mobile-view) #budgetMatrixScrollWrap,
-      body:not(.force-mobile-view) #cashFlowMatrixScrollWrap {
+      body:not(.force-mobile-view):not(.force-tablet-view) #budgetMatrixScrollWrap,
+      body:not(.force-mobile-view):not(.force-tablet-view) #cashFlowMatrixScrollWrap {
         overflow-x: auto;
       }
-      body:not(.force-mobile-view) #budgetMatrixScrollWrap table,
-      body:not(.force-mobile-view) #cashFlowMatrixScrollWrap table {
+      body:not(.force-mobile-view):not(.force-tablet-view) #budgetMatrixScrollWrap table,
+      body:not(.force-mobile-view):not(.force-tablet-view) #cashFlowMatrixScrollWrap table {
         min-width: 960px;
         font-size: 11px !important;
         font-variant-numeric: tabular-nums;
       }
       /* Inicio en modo PC: misma estructura alineada, solo compresión vertical para ver todo sin desplazarse */
-      body:not(.force-mobile-view).on-home-tab main {
+      body:not(.force-mobile-view):not(.force-tablet-view).on-home-tab main {
         padding-top: 0.65rem !important;
         padding-bottom: 0.65rem !important;
       }
-      body:not(.force-mobile-view) #tab-inicio {
+      body:not(.force-mobile-view):not(.force-tablet-view) #tab-inicio {
         --tw-space-y-reverse: 0;
       }
-      body:not(.force-mobile-view) #tab-inicio > :not([hidden]) ~ :not([hidden]) {
+      body:not(.force-mobile-view):not(.force-tablet-view) #tab-inicio > :not([hidden]) ~ :not([hidden]) {
         margin-top: 0.65rem !important;
       }
-      body:not(.force-mobile-view) #homeBalanceCard > div:first-child {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeBalanceCard > div:first-child {
         padding: 0.75rem 1.15rem !important;
       }
-      body:not(.force-mobile-view) #homeBalanceCard > div:first-child > :not([hidden]) ~ :not([hidden]) {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeBalanceCard > div:first-child > :not([hidden]) ~ :not([hidden]) {
         margin-top: 0.5rem !important;
       }
-      body:not(.force-mobile-view) #homeSaldoMes {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSaldoMes {
         font-size: 1.35rem !important;
         line-height: 1.65rem !important;
       }
-      body:not(.force-mobile-view) #homeSaldoLabel {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSaldoLabel {
         font-size: 0.75rem !important;
       }
-      body:not(.force-mobile-view) #homePcBudgetPill {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcBudgetPill {
         font-size: 0.9rem !important;
         padding: 0.45rem 0.9rem !important;
       }
-      body:not(.force-mobile-view) #homePcBudgetPill .text-\[10px\] {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcBudgetPill .text-\[10px\] {
         font-size: 0.7rem !important;
       }
-      body:not(.force-mobile-view) #homeBalanceKpiRow > *:not(#homeDynamicBudgetCards):not(#btnHomeShowMoreBudgets),
-      body:not(.force-mobile-view) #homeDynamicBudgetCards > *,
-      body:not(.force-mobile-view) #homeFlujoKpiRow > * {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeBalanceKpiRow > *:not(#homeDynamicBudgetCards):not(#btnHomeShowMoreBudgets),
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeDynamicBudgetCards > *,
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeFlujoKpiRow > * {
         padding: 0.65rem 0.9rem !important;
       }
-      body:not(.force-mobile-view) #homeFlujoIngTotal,
-      body:not(.force-mobile-view) #homeFlujoEgrTotal,
-      body:not(.force-mobile-view) #homeFlujoSavTotal {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeFlujoIngTotal,
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeFlujoEgrTotal,
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeFlujoSavTotal {
         font-size: 1.15rem !important;
         line-height: 1.45rem !important;
       }
-      body:not(.force-mobile-view) #homeFlujoKpiRow .text-\[10px\] {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeFlujoKpiRow .text-\[10px\] {
         font-size: 0.75rem !important;
         line-height: 1.05rem !important;
       }
-      body:not(.force-mobile-view)[data-mod-personal="0"] #homeBalanceKpiRow {
+      body:not(.force-mobile-view):not(.force-tablet-view)[data-mod-personal="0"] #homeBalanceKpiRow {
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       }
-      body:not(.force-mobile-view) #homeBalanceKpiRow[data-kpi-cols="2"] {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeBalanceKpiRow[data-kpi-cols="2"] {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       }
-      body:not(.force-mobile-view) #homeGfConsumo,
-      body:not(.force-mobile-view) #homeSupConsumo,
-      body:not(.force-mobile-view) #homeIngresosTotal,
-      body:not(.force-mobile-view) #homePersonalesTotal,
-      body:not(.force-mobile-view) #homeDynamicBudgetCards .home-dyn-amount {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeGfConsumo,
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSupConsumo,
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeIngresosTotal,
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePersonalesTotal,
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeDynamicBudgetCards .home-dyn-amount {
         font-size: 1.15rem !important;
         line-height: 1.45rem !important;
       }
-      body:not(.force-mobile-view) #homeBalanceKpiRow .text-\[10px\] {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeBalanceKpiRow .text-\[10px\] {
         font-size: 0.75rem !important;
         line-height: 1.05rem !important;
       }
-      body:not(.force-mobile-view) #homePcCashflowStrip > div,
-      body:not(.force-mobile-view) #homePcCashflowStrip > button {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcCashflowStrip > div,
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcCashflowStrip > button {
         padding: 0.65rem 0.95rem !important;
       }
-      body:not(.force-mobile-view) #homePcCashflowStrip .text-\[10px\] {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcCashflowStrip .text-\[10px\] {
         font-size: 0.75rem !important;
       }
-      body:not(.force-mobile-view) #homePcCashflowStrip .text-lg {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcCashflowStrip .text-lg {
         font-size: 1.15rem !important;
         line-height: 1.45rem !important;
       }
-      body:not(.force-mobile-view) #homePcCardsList > button {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcCardsList > button {
         padding: 0.7rem 0.85rem !important;
       }
-      body:not(.force-mobile-view) #homePcCardsList .text-lg {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcCardsList .text-lg {
         font-size: 1.125rem !important;
         line-height: 1.4rem !important;
       }
-      body:not(.force-mobile-view) #homePcDashboardGrid h2 {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcDashboardGrid h2 {
         font-size: 0.8rem !important;
       }
-      body:not(.force-mobile-view) #homePcDashboardGrid .text-\[10px\] {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcDashboardGrid .text-\[10px\] {
         font-size: 0.75rem !important;
       }
-      body:not(.force-mobile-view) #homePcDashboardGrid .text-xs {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcDashboardGrid .text-xs {
         font-size: 0.85rem !important;
       }
-      body:not(.force-mobile-view) #homePcRecentMovs > div {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcRecentMovs > div {
         padding-top: 0.3rem !important;
         padding-bottom: 0.3rem !important;
       }
-      body:not(.force-mobile-view) #homeSavingsSection {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSavingsSection {
         gap: 0.25rem !important;
       }
-      body:not(.force-mobile-view) #homeSavingsSection > :not([hidden]) ~ :not([hidden]) {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSavingsSection > :not([hidden]) ~ :not([hidden]) {
         margin-top: 0.3rem !important;
       }
-      body:not(.force-mobile-view) #homeSavingsSection > button {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSavingsSection > button {
         padding: 0.7rem 1.15rem !important;
       }
-      body:not(.force-mobile-view) #homeSavingsSection > button > :not([hidden]) ~ :not([hidden]) {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSavingsSection > button > :not([hidden]) ~ :not([hidden]) {
         margin-top: 0.4rem !important;
       }
-      body:not(.force-mobile-view) #homeSavingsTotal {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSavingsTotal {
         font-size: 1.35rem !important;
         line-height: 1.65rem !important;
       }
 
       /* Balance Mensual en PC: cabecera horizontal equilibrada sin espacio vacío */
-      body:not(.force-mobile-view) #homeBalanceTopRow {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeBalanceTopRow {
         flex-wrap: nowrap !important;
         align-items: center !important;
         justify-content: space-between !important;
         gap: 1rem !important;
       }
-      body:not(.force-mobile-view) #homeBalanceHeaderCluster {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeBalanceHeaderCluster {
         order: 1 !important;
         flex: 0 0 auto;
       }
-      body:not(.force-mobile-view) #homeSaldoCluster {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSaldoCluster {
         order: 2 !important;
         width: auto !important;
         flex: 1 1 auto;
@@ -1018,26 +1019,26 @@
         border-left: 1px solid #E2E8F0;
         border-right: 1px solid #E2E8F0;
       }
-      body:not(.force-mobile-view) #homeSaldoCluster > div:first-child {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeSaldoCluster > div:first-child {
         min-width: 0;
         flex-shrink: 0;
       }
-      body:not(.force-mobile-view) #homeBalanceMobileRegBtn {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homeBalanceMobileRegBtn {
         order: 3 !important;
         flex: 0 0 auto;
       }
-      body:not(.force-mobile-view) .home-pc-only-btn {
+      body:not(.force-mobile-view):not(.force-tablet-view) .home-pc-only-btn {
         display: inline-flex !important;
       }
-      body:not(.force-mobile-view) #homePcBudgetPill {
+      body:not(.force-mobile-view):not(.force-tablet-view) #homePcBudgetPill {
         display: inline-flex !important;
       }
-      body[data-show-top-ribbon="1"]:not(.force-mobile-view):not(.on-home-tab):not(.on-config-tab):not([data-ui-level="basic"]) #topSummaryRibbonSection {
+      body[data-show-top-ribbon="1"]:not(.force-mobile-view):not(.force-tablet-view):not(.on-home-tab):not(.on-config-tab):not([data-ui-level="basic"]) #topSummaryRibbonSection {
         display: block !important;
       }
 
       /* Encabezado Opción 3 compacto y perfectamente alineado en PC (todas las pestañas) */
-      body:not(.force-mobile-view) #headerTopStrip > div {
+      body:not(.force-mobile-view):not(.force-tablet-view) #headerTopStrip > div {
         position: relative;
         display: flex;
         align-items: center;
@@ -1045,50 +1046,51 @@
         padding-top: 0.35rem !important;
         padding-bottom: 0.35rem !important;
       }
-      body:not(.force-mobile-view) #headerTopStrip > div > * + * {
+      body:not(.force-mobile-view):not(.force-tablet-view) #headerTopStrip > div > * + * {
         margin-top: 0 !important;
       }
-      body:not(.force-mobile-view) #headerTopRow {
+      body:not(.force-mobile-view):not(.force-tablet-view) #headerTopRow {
         width: 100%;
         display: flex;
         align-items: center;
         justify-content: space-between;
       }
-      body:not(.force-mobile-view) #btnHeaderGoHome {
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnHeaderGoHome {
         height: 2.125rem !important;
         padding: 0 0.75rem 0 0.25rem !important;
         gap: 0.45rem !important;
         display: inline-flex;
         align-items: center;
       }
-      body:not(.force-mobile-view) #btnHeaderGoHome > span:first-child {
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnHeaderGoHome > span:first-child {
         width: 1.625rem !important;
         height: 1.625rem !important;
         font-size: 0.75rem !important;
       }
-      body:not(.force-mobile-view) #btnHeaderGoHome h1 {
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnHeaderGoHome h1 {
         font-size: 0.85rem !important;
         font-weight: 700 !important;
         opacity: 1 !important;
       }
-      body:not(.force-mobile-view) #btnTogglePcMobileView {
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnTogglePcMobileView,
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnTogglePcTabletView {
         height: 2.125rem !important;
         padding: 0 0.85rem !important;
         align-items: center;
       }
-      body:not(.force-mobile-view) #btnPrivacyEye,
-      body:not(.force-mobile-view) #btnHeaderNotifBell,
-      body:not(.force-mobile-view) #btnHeaderMobileDrawer {
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnPrivacyEye,
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnHeaderNotifBell,
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnHeaderMobileDrawer {
         width: 2.125rem !important;
         height: 2.125rem !important;
       }
-      body:not(.force-mobile-view) #btnPrivacyEye svg,
-      body:not(.force-mobile-view) #btnHeaderNotifBell svg,
-      body:not(.force-mobile-view) #btnHeaderMobileDrawer svg {
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnPrivacyEye svg,
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnHeaderNotifBell svg,
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnHeaderMobileDrawer svg {
         width: 1.1rem !important;
         height: 1.1rem !important;
       }
-      body:not(.force-mobile-view):not(.on-home-tab) #headerPeriodRow {
+      body:not(.force-mobile-view):not(.force-tablet-view):not(.on-home-tab) #headerPeriodRow {
         position: absolute;
         left: 50%;
         top: 50%;
@@ -1098,49 +1100,49 @@
         pointer-events: auto;
         z-index: 5;
       }
-      body:not(.force-mobile-view):not(.on-home-tab) #headerPeriodRow > div:first-child {
+      body:not(.force-mobile-view):not(.force-tablet-view):not(.on-home-tab) #headerPeriodRow > div:first-child {
         height: 2.125rem !important;
         padding: 0 0.75rem !important;
         display: inline-flex;
         align-items: center;
       }
-      body:not(.force-mobile-view):not(.on-home-tab) #globalMonthSelect,
-      body:not(.force-mobile-view):not(.on-home-tab) #globalYearSelect {
+      body:not(.force-mobile-view):not(.force-tablet-view):not(.on-home-tab) #globalMonthSelect,
+      body:not(.force-mobile-view):not(.force-tablet-view):not(.on-home-tab) #globalYearSelect {
         font-size: 0.85rem;
       }
 
       /* Tabla de Autoregistro ajustada al 100% del ancho disponible en PC (sin scroll horizontal) */
-      body:not(.force-mobile-view) #reviewTableTopScroll {
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableTopScroll {
         display: none !important;
       }
-      body:not(.force-mobile-view) #reviewTableScrollWrapper {
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableScrollWrapper {
         overflow-x: hidden !important;
       }
-      body:not(.force-mobile-view) #reviewTableEl {
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl {
         min-width: 0 !important;
         width: 100% !important;
         table-layout: fixed !important;
         font-size: 11px !important;
       }
-      body:not(.force-mobile-view) #reviewTableEl th,
-      body:not(.force-mobile-view) #reviewTableEl td {
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th,
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl td {
         padding: 0.45rem 0.35rem !important;
         min-width: 0 !important;
         white-space: normal !important;
         word-break: break-word;
       }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(1) { width: 5%; }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(2) { width: 13%; }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(3) { width: 11%; }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(4) { width: 22%; }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(5) { width: 8%; }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(6) { width: 11%; }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(7) { width: 8%; }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(8) { width: 12%; }
-      body:not(.force-mobile-view) #reviewTableEl th:nth-child(9) { width: 10%; }
-      body:not(.force-mobile-view) #reviewTableEl input[type="date"],
-      body:not(.force-mobile-view) #reviewTableEl input[type="text"],
-      body:not(.force-mobile-view) #reviewTableEl select {
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(1) { width: 5%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(2) { width: 13%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(3) { width: 11%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(4) { width: 22%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(5) { width: 8%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(6) { width: 11%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(7) { width: 8%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(8) { width: 12%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl th:nth-child(9) { width: 10%; }
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl input[type="date"],
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl input[type="text"],
+      body:not(.force-mobile-view):not(.force-tablet-view) #reviewTableEl select {
         width: 100% !important;
         min-width: 0 !important;
         padding-left: 0.35rem !important;
@@ -1169,8 +1171,77 @@
         margin-right: auto;
       }
       body.force-mobile-view:not(.on-home-tab) { padding-bottom: 5.5rem !important; }
-      body.force-mobile-view #btnTogglePcMobileView, body.force-mobile-view #drawerShowTopRibbonWrap { display: none !important; }
+      body.force-mobile-view #btnTogglePcMobileView, body.force-mobile-view #btnTogglePcTabletView, body.force-mobile-view #drawerShowTopRibbonWrap { display: none !important; }
       body.force-mobile-view #btnExitForceMobileFloat { display: inline-flex !important; }
+
+      /* === MODO TABLET (iPad 6ª generación · 9.7" · 768×1024 CSS px) === */
+      html.force-tablet-html {
+        background-color: #E2E8F0;
+      }
+      body.force-tablet-view {
+        max-width: 768px;
+        margin-left: auto;
+        margin-right: auto;
+        min-height: 100vh;
+        box-shadow: 0 0 44px rgba(15, 23, 42, 0.16);
+        position: relative;
+        padding-bottom: 1.5rem !important;
+      }
+      body.force-tablet-view #desktopNavBar { display: none !important; }
+      body.force-tablet-view #homePcDashboardGrid { display: none !important; }
+      body.force-tablet-view #homeQuickAccessSection { display: block !important; }
+      body.force-tablet-view #homeQuickAccessGrid {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 0.75rem !important;
+      }
+      body.force-tablet-view #homeLastMovSection { display: block !important; }
+      body.force-tablet-view #homeRecurringSection { display: block !important; }
+      body.force-tablet-view #homeBalanceMobileRegBtn { display: flex !important; }
+      body.force-tablet-view .home-pc-only-btn { display: none !important; }
+      body.force-tablet-view:not(.on-home-tab) #mobileNavBar {
+        display: flex !important;
+        max-width: 768px;
+        margin-left: auto;
+        margin-right: auto;
+      }
+      body.force-tablet-view:not(.on-home-tab) { padding-bottom: 5.5rem !important; }
+      body.force-tablet-view #btnTogglePcMobileView,
+      body.force-tablet-view #btnTogglePcTabletView,
+      body.force-tablet-view #drawerShowTopRibbonWrap { display: none !important; }
+      body.force-tablet-view #btnExitForceMobileFloat { display: inline-flex !important; }
+
+      /* Aprovechar el ancho de 768px del iPad 6ª gen en Inicio */
+      body.force-tablet-view #homeBalanceCard > div:first-child {
+        padding: 1.15rem 1.35rem !important;
+      }
+      body.force-tablet-view #homeBalanceKpiRow {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.65rem !important;
+      }
+      body.force-tablet-view #homeBalanceKpiRow > [data-kpi-span-full] {
+        grid-column: span 2 / span 2 !important;
+      }
+      body.force-tablet-view #homeSavingsLiquidityRow {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 0.85rem !important;
+        align-items: stretch !important;
+      }
+      body[data-mod-savings="0"].force-tablet-view #homeSavingsLiquidityRow {
+        grid-template-columns: minmax(0, 1fr) !important;
+      }
+      body.force-tablet-view #homeLoansList {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+      body.force-tablet-view #sectionTourCard {
+        right: max(16px, calc((100vw - 768px) / 2 + 16px));
+      }
+      body.force-tablet-view #btnFloatingSectionHelp {
+        right: max(16px, calc((100vw - 768px) / 2 + 16px));
+      }
+      body.force-tablet-view #floatingHelpDismissZone {
+        left: 50%;
+      }
     }
     #topSummaryRibbonSection {
       display: none !important;
@@ -1489,7 +1560,12 @@
       border: 3px solid #0D9488;
       border-radius: 1rem;
       box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.22), 0 8px 24px rgba(10, 37, 88, 0.22);
-      transition: top 0.2s ease, left 0.2s ease, width 0.2s ease, height 0.2s ease;
+      opacity: 0;
+      transition: opacity 0.16s ease-out;
+      will-change: opacity;
+    }
+    #tourSpotlightRing.is-visible {
+      opacity: 1;
     }
     #sectionTourCard {
       position: fixed;
@@ -1508,11 +1584,11 @@
       bottom: auto;
     }
     @media (min-width: 768px) {
-      body:not(.force-mobile-view) #sectionTourCard {
+      body:not(.force-mobile-view):not(.force-tablet-view) #sectionTourCard {
         bottom: 24px;
         right: 24px;
       }
-      body:not(.force-mobile-view) #sectionTourCard.tour-dock-top {
+      body:not(.force-mobile-view):not(.force-tablet-view) #sectionTourCard.tour-dock-top {
         top: 84px;
         bottom: auto;
       }
@@ -1547,10 +1623,10 @@
       transform: translateY(-1px);
     }
     @media (min-width: 768px) {
-      body:not(.force-mobile-view) {
+      body:not(.force-mobile-view):not(.force-tablet-view) {
         padding-bottom: 4.75rem !important;
       }
-      body:not(.force-mobile-view) #btnFloatingSectionHelp {
+      body:not(.force-mobile-view):not(.force-tablet-view) #btnFloatingSectionHelp {
         bottom: 20px;
         right: 20px;
       }
@@ -1563,6 +1639,165 @@
       box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.7);
       animation: helpPulseAnim 1.8s infinite;
     }
+    #floatingHelpDismissZone {
+      position: fixed;
+      z-index: 43;
+      left: 50%;
+      bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) scale(0.92);
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 9999px;
+      background: rgba(15, 23, 42, 0.88);
+      color: #F8FAFC;
+      font-size: 12px;
+      font-weight: 800;
+      border: 1.5px solid rgba(255, 255, 255, 0.25);
+      box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35);
+      pointer-events: none;
+      opacity: 0;
+      transition: transform 0.16s ease, background-color 0.16s ease, opacity 0.16s ease, border-color 0.16s ease;
+    }
+    #floatingHelpDismissZone.is-visible {
+      opacity: 1;
+      transform: translateX(-50%) scale(1);
+    }
+    #floatingHelpDismissZone.is-hot {
+      background: #DC2626;
+      border-color: #FCA5A5;
+      transform: translateX(-50%) scale(1.1);
+      box-shadow: 0 14px 32px rgba(220, 38, 38, 0.45);
+    }
+    body.on-home-tab #floatingHelpDismissZone {
+      bottom: calc(28px + env(safe-area-inset-bottom, 0px));
+    }
+    @media (min-width: 768px) {
+      body:not(.force-mobile-view):not(.force-tablet-view) #floatingHelpDismissZone {
+        bottom: 28px;
+      }
+    }
+    #btnFloatingSectionHelp.is-dragging {
+      z-index: 45;
+      cursor: grabbing;
+      opacity: 0.94;
+      box-shadow: 0 14px 32px rgba(10, 37, 88, 0.42);
+    }
+    @keyframes helpHeaderPingAnim {
+      0%, 100% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.85); background: rgba(45, 212, 191, 0.35); }
+      50% { box-shadow: 0 0 0 8px rgba(45, 212, 191, 0); background: rgba(255, 255, 255, 0.28); }
+    }
+    #btnHeaderRestoreHelp.help-header-ping {
+      animation: helpHeaderPingAnim 0.75s ease 2;
+    }
+    .help-tab-btn {
+      flex: 1;
+      padding: 8px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      border-radius: 0.75rem;
+      color: #475569;
+      background: transparent;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      text-align: center;
+      white-space: nowrap;
+    }
+    .help-tab-btn.is-active {
+      background: #0A2558;
+      color: #FFFFFF;
+      box-shadow: 0 2px 8px rgba(10, 37, 88, 0.22);
+    }
+    .help-acc {
+      border: 1px solid #E2E8F0;
+      border-radius: 0.85rem;
+      background: #FFFFFF;
+      overflow: hidden;
+    }
+    .help-acc > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: #0F172A;
+      background: #F8FAFC;
+    }
+    .help-acc > summary::-webkit-details-marker { display: none; }
+    .help-acc > summary::after {
+      content: '▸';
+      font-size: 11px;
+      color: #64748B;
+      transition: transform 0.15s ease;
+      shrink: 0;
+    }
+    .help-acc[open] > summary::after {
+      transform: rotate(90deg);
+    }
+    .help-acc-body {
+      padding: 10px 12px 12px;
+      font-size: 11.5px;
+      line-height: 1.5;
+      color: #334155;
+      border-top: 1px solid #E2E8F0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .help-badge-basic {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: #CCFBF1;
+      color: #0F766E;
+    }
+    .help-badge-adv {
+      font-size: 10px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 9999px;
+      background: #E0E7FF;
+      color: #3730A3;
+    }
+    .help-term-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 9px;
+      border-radius: 9999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      background: #EFF6FF;
+      color: #1D4ED8;
+      border: 1px solid #BFDBFE;
+      cursor: pointer;
+    }
+    .help-term-chip:hover {
+      background: #DBEAFE;
+    }
+    .help-tip-box {
+      padding: 8px 10px;
+      border-radius: 0.65rem;
+      background: #FFFBEB;
+      border: 1px solid #FDE68A;
+      color: #78350F;
+      font-size: 11px;
+      line-height: 1.45;
+    }
+    .help-ex-box {
+      padding: 8px 10px;
+      border-radius: 0.65rem;
+      background: #F0FDFA;
+      border: 1px solid #99F6E4;
+      color: #134E4A;
+      font-size: 11px;
+      line-height: 1.45;
+    }
     @keyframes helpPulseAnim {
       0% { box-shadow: 0 0 0 0 rgba(45, 212, 191, 0.7); }
       70% { box-shadow: 0 0 0 8px rgba(45, 212, 191, 0); }
@@ -1572,27 +1807,27 @@
   
     /* Tablas de Presupuesto y Flujo de Caja en PC ancho (>=1120px): los 12 meses visibles sin scroll horizontal */
     @media (min-width: 1120px) {
-      body:not(.force-mobile-view) #budgetMatrixScrollWrap,
-      body:not(.force-mobile-view) #cashFlowMatrixScrollWrap {
+      body:not(.force-mobile-view):not(.force-tablet-view) #budgetMatrixScrollWrap,
+      body:not(.force-mobile-view):not(.force-tablet-view) #cashFlowMatrixScrollWrap {
         overflow-x: visible !important;
       }
-      body:not(.force-mobile-view) #budgetMatrixScrollWrap table,
-      body:not(.force-mobile-view) #cashFlowMatrixScrollWrap table {
+      body:not(.force-mobile-view):not(.force-tablet-view) #budgetMatrixScrollWrap table,
+      body:not(.force-mobile-view):not(.force-tablet-view) #cashFlowMatrixScrollWrap table {
         width: 100% !important;
         min-width: 0 !important;
         table-layout: fixed !important;
       }
-      body:not(.force-mobile-view) #budgetMatrixScrollWrap th,
-      body:not(.force-mobile-view) #budgetMatrixScrollWrap td,
-      body:not(.force-mobile-view) #cashFlowMatrixScrollWrap th,
-      body:not(.force-mobile-view) #cashFlowMatrixScrollWrap td {
+      body:not(.force-mobile-view):not(.force-tablet-view) #budgetMatrixScrollWrap th,
+      body:not(.force-mobile-view):not(.force-tablet-view) #budgetMatrixScrollWrap td,
+      body:not(.force-mobile-view):not(.force-tablet-view) #cashFlowMatrixScrollWrap th,
+      body:not(.force-mobile-view):not(.force-tablet-view) #cashFlowMatrixScrollWrap td {
         padding: 0.45rem 0.25rem !important;
         letter-spacing: -0.015em;
       }
-      body:not(.force-mobile-view) #budgetMatrixScrollWrap th:first-child,
-      body:not(.force-mobile-view) #budgetMatrixScrollWrap td:first-child,
-      body:not(.force-mobile-view) #cashFlowMatrixScrollWrap th:first-child,
-      body:not(.force-mobile-view) #cashFlowMatrixScrollWrap td:first-child {
+      body:not(.force-mobile-view):not(.force-tablet-view) #budgetMatrixScrollWrap th:first-child,
+      body:not(.force-mobile-view):not(.force-tablet-view) #budgetMatrixScrollWrap td:first-child,
+      body:not(.force-mobile-view):not(.force-tablet-view) #cashFlowMatrixScrollWrap th:first-child,
+      body:not(.force-mobile-view):not(.force-tablet-view) #cashFlowMatrixScrollWrap td:first-child {
         width: 14.5% !important;
         padding-left: 0.5rem !important;
         padding-right: 0.35rem !important;
@@ -1639,6 +1874,7 @@
         </div>
 
         <div class="flex items-center gap-1.5 shrink-0">
+          <button type="button" id="btnTogglePcTabletView" title="Cambiar a vista Tablet (iPad 6ª gen · 768px)" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 border border-white/25 text-white text-xs font-bold transition whitespace-nowrap"><span>Vista tablet</span></button>
           <button type="button" id="btnTogglePcMobileView" title="Alternar entre vista Ordenador y vista Móvil" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 border border-white/25 text-white text-xs font-bold transition whitespace-nowrap"><span>Vista móvil</span></button>
           <button type="button" id="btnPrivacyEye" aria-label="Ocultar o mostrar montos" title="Ocultar o mostrar valores monetarios" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center justify-center text-white">
             <svg id="iconPrivacyEyeOpen" xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.9">
@@ -1655,6 +1891,10 @@
               <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" />
             </svg>
             <span id="headerNotifDot" class="hidden absolute top-1.5 right-1.5 w-2.5 h-2.5 rounded-full bg-amber-400 ring-2 ring-[#0A214E]"></span>
+          </button>
+
+          <button type="button" id="btnHeaderRestoreHelp" aria-label="Mostrar botón de ayuda y abrir guía" title="Mostrar botón de ayuda y abrir guía" class="hidden w-9 h-9 rounded-full bg-white/15 hover:bg-white/25 active:scale-95 transition items-center justify-center text-white font-extrabold text-sm border border-white/25 shrink-0">
+            <span>?</span>
           </button>
 
           <button type="button" id="btnHeaderMobileDrawer" aria-label="Abrir menú de secciones" class="w-9 h-9 rounded-full bg-white/10 hover:bg-white/20 active:scale-95 transition flex items-center justify-center text-white shrink-0">
@@ -1955,7 +2195,7 @@
         <!-- 2 columnas independientes alineadas al mismo borde inferior (cero espacios vacíos sobre Mis Ahorros) -->
         <div class="grid grid-cols-2 gap-3 items-stretch">
           <div class="flex flex-col gap-3 min-w-0 h-full">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2.5 flex flex-col">
+            <div id="homePcCardsWrap" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2.5 flex flex-col">
               <div class="flex items-center justify-between">
                 <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>TC &amp; Cuentas — Ciclo Activo</span></h2>
                 <button type="button" data-home-go="tab-tarjetas" class="text-xs font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver cuentas ›</button>
@@ -1963,7 +2203,7 @@
               <div id="homePcCardsList" class="grid grid-cols-2 gap-2.5"></div>
             </div>
 
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2 flex flex-col flex-1">
+            <div id="homePcRecentWrap" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2 flex flex-col flex-1">
               <div class="flex items-center justify-between">
                 <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>Últimos Movimientos</span></h2>
                 <button type="button" data-home-go="tab-historial" class="text-xs font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver historial ›</button>
@@ -1973,7 +2213,7 @@
           </div>
 
           <div class="flex flex-col gap-3 min-w-0 h-full">
-            <div class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2.5 flex flex-col">
+            <div id="homePcRecurringWrap" class="bg-white rounded-2xl shadow-sm border border-slate-200/80 p-3.5 space-y-2.5 flex flex-col">
               <div class="flex items-center justify-between">
                 <h2 class="text-[11px] font-extrabold uppercase tracking-wider text-slate-700 flex items-center gap-1.5"><span>Próximos Pagos del Mes</span></h2>
                 <button type="button" data-home-go="tab-recurrentes" class="text-xs font-extrabold text-[#1652B8] hover:text-[#0A2558]">Ver pagos ›</button>
@@ -4235,6 +4475,9 @@
         <button type="button" id="btnDrawerOpenOnboarding" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-100 text-xs font-medium transition">
           <span>Asistente de configuración inicial</span>
         </button>
+        <button type="button" id="btnDrawerOpenAcademy" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-sky-500/20 hover:bg-sky-500/30 text-sky-100 text-xs font-semibold transition border border-sky-300/25">
+          <span>Centro de Aprendizaje y Glosario</span>
+        </button>
         <button type="button" id="btnResetSectionTours" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white/10 hover:bg-white/15 text-slate-200 text-xs font-medium transition">
           <span>Ver guías por sección nuevamente</span>
         </button>
@@ -4981,6 +5224,13 @@
       prof.modules.distributor = true;
       prof.modules.recurring = true;
       prof.showTopSummaryRibbon = Boolean(prof.showTopSummaryRibbon);
+      if (typeof prof.hideFloatingHelp !== 'boolean') {
+        try {
+          prof.hideFloatingHelp = localStorage.getItem('ff_floating_help_hidden_v1') === '1';
+        } catch (_eHfh) {
+          prof.hideFloatingHelp = false;
+        }
+      }
       return prof;
     };
 
@@ -21096,35 +21346,58 @@
         } catch (_e) {}
       })();
 
-      // Alternador rápido de vista PC / Móvil (solo visible en navegador de ordenador >= 768px)
+      // Alternador rápido de vista PC / Tablet (iPad 6ª gen) / Móvil (solo visible en navegador >= 768px)
       (function initPcMobileViewToggle() {
         const isNativeCap = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
         const btnToMobile = document.getElementById('btnTogglePcMobileView');
+        const btnToTablet = document.getElementById('btnTogglePcTabletView');
         const btnToPc = document.getElementById('btnExitForceMobileFloat');
         if (isNativeCap) {
           if (btnToMobile) btnToMobile.style.display = 'none';
+          if (btnToTablet) btnToTablet.style.display = 'none';
           if (btnToPc) btnToPc.style.display = 'none';
           return;
         }
-        function applyForceMobile(enabled) {
-          document.body.classList.toggle('force-mobile-view', Boolean(enabled));
-          document.documentElement.classList.toggle('force-mobile-html', Boolean(enabled));
-          try { sessionStorage.setItem('ff_pc_force_mobile', enabled ? '1' : '0'); } catch (_e) {}
+        function applyViewportMode(mode) {
+          const m = (mode === 'mobile' || mode === 'tablet') ? mode : 'pc';
+          const isMobile = m === 'mobile';
+          const isTablet = m === 'tablet';
+          document.body.classList.toggle('force-mobile-view', isMobile);
+          document.documentElement.classList.toggle('force-mobile-html', isMobile);
+          document.body.classList.toggle('force-tablet-view', isTablet);
+          document.documentElement.classList.toggle('force-tablet-html', isTablet);
+          try {
+            sessionStorage.setItem('ff_pc_view_mode', m);
+            sessionStorage.setItem('ff_pc_force_mobile', isMobile ? '1' : '0');
+          } catch (_e) {}
           if (typeof renderAllViews === 'function') {
             renderAllViews();
           }
         }
+        function applyForceMobile(enabled) {
+          applyViewportMode(enabled ? 'mobile' : 'pc');
+        }
+        window.applyViewportMode = applyViewportMode;
         try {
-          if (sessionStorage.getItem('ff_pc_force_mobile') === '1' && window.innerWidth >= 768) {
-            document.body.classList.add('force-mobile-view');
-            document.documentElement.classList.add('force-mobile-html');
+          if (window.innerWidth >= 768) {
+            const savedMode = sessionStorage.getItem('ff_pc_view_mode');
+            if (savedMode === 'tablet') {
+              document.body.classList.add('force-tablet-view');
+              document.documentElement.classList.add('force-tablet-html');
+            } else if (savedMode === 'mobile' || (!savedMode && sessionStorage.getItem('ff_pc_force_mobile') === '1')) {
+              document.body.classList.add('force-mobile-view');
+              document.documentElement.classList.add('force-mobile-html');
+            }
           }
         } catch (_e) {}
         if (btnToMobile) {
-          btnToMobile.addEventListener('click', function() { applyForceMobile(true); });
+          btnToMobile.addEventListener('click', function() { applyViewportMode('mobile'); });
+        }
+        if (btnToTablet) {
+          btnToTablet.addEventListener('click', function() { applyViewportMode('tablet'); });
         }
         if (btnToPc) {
-          btnToPc.addEventListener('click', function() { applyForceMobile(false); });
+          btnToPc.addEventListener('click', function() { applyViewportMode('pc'); });
         }
       })();
 
@@ -21529,7 +21802,7 @@
     function isDesktopWideMode() {
       const isNativeCap = !!(window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform());
       if (isNativeCap) return false;
-      if (document.body && document.body.classList.contains('force-mobile-view')) return false;
+      if (document.body && (document.body.classList.contains('force-mobile-view') || document.body.classList.contains('force-tablet-view'))) return false;
       return window.innerWidth >= 768;
     }
 
@@ -29894,12 +30167,41 @@
         } catch (_e) {}
       }
 
+      let _parsedHelpCatalog = null;
+      const ACADEMY_STATE_KEY = 'ff_academy_state_v1';
+      let _helpModalView = 'current';
+      let _helpModalTabId = 'tab-inicio';
+      let _academyFilter = 'all';
+      let _academySearchTimer = null;
+      let _glossarySearchTimer = null;
+
+      function getHelpCatalog() {
+        if (_parsedHelpCatalog) return _parsedHelpCatalog;
+        try {
+          const el = document.getElementById('helpCatalogData');
+          if (el && el.textContent) {
+            _parsedHelpCatalog = JSON.parse(el.textContent);
+            return _parsedHelpCatalog;
+          }
+        } catch (_eCat) {}
+        _parsedHelpCatalog = { modules: {}, glossary: [] };
+        return _parsedHelpCatalog;
+      }
+
+      function getModuleHelpConfig(tabId) {
+        const cat = getHelpCatalog();
+        if (cat && cat.modules && cat.modules[tabId]) return cat.modules[tabId];
+        return SECTION_HELP[tabId] || null;
+      }
+
       function isAnyBlockingOverlayVisible() {
         const ids = ['welcomeAuthModal', 'onboardingModal', 'sbPasswordRecoveryModal', 'sectionHelpModal', 'sectionTourCard'];
         for (let i = 0; i < ids.length; i++) {
           const el = document.getElementById(ids[i]);
           if (el && !el.classList.contains('hidden')) return true;
         }
+        const drawerBd = document.getElementById('mobileDrawerBackdrop');
+        if (drawerBd && !drawerBd.classList.contains('hidden')) return true;
         const fixedModals = document.querySelectorAll('.fixed.inset-0:not(.hidden)');
         for (let j = 0; j < fixedModals.length; j++) {
           const fid = fixedModals[j].id || '';
@@ -29918,6 +30220,42 @@
         try { return localStorage.getItem(FLOATING_HELP_HIDDEN_KEY) === '1'; } catch (_e) { return false; }
       }
 
+      window.setFloatingHelpHidden = function setFloatingHelpHidden(hidden, opts) {
+        const hideNow = Boolean(hidden);
+        const options = opts || {};
+        if (state.appProfile) state.appProfile.hideFloatingHelp = hideNow;
+        try {
+          if (!hideNow) localStorage.removeItem(FLOATING_HELP_HIDDEN_KEY);
+          else localStorage.setItem(FLOATING_HELP_HIDDEN_KEY, '1');
+        } catch (_e) {}
+        const cfgChk = document.getElementById('cfgToggleFloatingHelp');
+        if (cfgChk) cfgChk.checked = !hideNow;
+        if (options.persist !== false && typeof saveAllStateInstant === 'function') {
+          saveAllStateInstant(false);
+        }
+        window.refreshFloatingHelpButton();
+        if (options.pingHeader) {
+          const hdrBtn = document.getElementById('btnHeaderRestoreHelp');
+          if (hdrBtn) {
+            hdrBtn.classList.remove('help-header-ping');
+            void hdrBtn.offsetWidth;
+            hdrBtn.classList.add('help-header-ping');
+            setTimeout(function() { hdrBtn.classList.remove('help-header-ping'); }, 1700);
+          }
+        }
+      };
+
+      function getSafeFloatingBounds(btnW, btnH) {
+        const hdr = document.querySelector('header');
+        const nav = document.getElementById('mobileNavBar');
+        const topMin = hdr ? Math.max(8, Math.round(hdr.getBoundingClientRect().bottom + 8)) : 64;
+        const navVisible = nav && nav.offsetParent !== null && nav.getBoundingClientRect().height > 0;
+        const bottomReserve = navVisible ? Math.round(nav.getBoundingClientRect().height + 12) : 16;
+        const maxLeft = Math.max(8, window.innerWidth - btnW - 8);
+        const maxTop = Math.max(topMin, window.innerHeight - btnH - bottomReserve);
+        return { minLeft: 8, maxLeft: maxLeft, minTop: topMin, maxTop: maxTop };
+      }
+
       function applySavedFloatingHelpPosition() {
         const btn = document.getElementById('btnFloatingSectionHelp');
         if (!btn) return;
@@ -29928,10 +30266,9 @@
           if (!pos || typeof pos.left !== 'number' || typeof pos.top !== 'number') return;
           const w = btn.offsetWidth || 88;
           const h = btn.offsetHeight || 38;
-          const maxLeft = Math.max(8, window.innerWidth - w - 8);
-          const maxTop = Math.max(8, window.innerHeight - h - 8);
-          btn.style.left = Math.min(maxLeft, Math.max(8, pos.left)) + 'px';
-          btn.style.top = Math.min(maxTop, Math.max(8, pos.top)) + 'px';
+          const b = getSafeFloatingBounds(w, h);
+          btn.style.left = Math.min(b.maxLeft, Math.max(b.minLeft, pos.left)) + 'px';
+          btn.style.top = Math.min(b.maxTop, Math.max(b.minTop, pos.top)) + 'px';
           btn.style.right = 'auto';
           btn.style.bottom = 'auto';
         } catch (_e) {}
@@ -29942,11 +30279,16 @@
         const btn = document.getElementById('btnFloatingSectionHelp');
         const dot = document.getElementById('floatingHelpPulseDot');
         const cfgChk = document.getElementById('cfgToggleFloatingHelp');
+        const hdrRestoreBtn = document.getElementById('btnHeaderRestoreHelp');
         const userDisabled = isFloatingHelpDisabledByUser();
         if (cfgChk) cfgChk.checked = !userDisabled;
+        if (hdrRestoreBtn) {
+          hdrRestoreBtn.classList.toggle('hidden', !userDisabled);
+          hdrRestoreBtn.classList.toggle('inline-flex', userDisabled);
+        }
         if (!btn) return;
         const tid = tabId || state.activeTab || 'tab-inicio';
-        const hasHelp = !userDisabled && Boolean(SECTION_HELP[tid]) && !isAnyBlockingOverlayVisible();
+        const hasHelp = !userDisabled && Boolean(getModuleHelpConfig(tid)) && !isAnyBlockingOverlayVisible();
         btn.classList.toggle('hidden', !hasHelp);
         if (hasHelp) applySavedFloatingHelpPosition();
         if (dot) {
@@ -29955,7 +30297,7 @@
         }
       };
 
-      // Arrastrar botón flotante '? Ayuda' libremente por la pantalla (PC y móvil) y vincular switch en Configuración
+      // Arrastrar botón flotante '? Ayuda' con zona de descarte '✕' y sincronización con header '?' y Configuración
       function bindDraggableFloatingHelpButton() {
         const cfgChk = document.getElementById('cfgToggleFloatingHelp');
         if (cfgChk && !cfgChk._helpToggleBound) {
@@ -29963,15 +30305,9 @@
           cfgChk.checked = !isFloatingHelpDisabledByUser();
           cfgChk.addEventListener('change', function() {
             const hideNow = !cfgChk.checked;
-            if (state.appProfile) state.appProfile.hideFloatingHelp = hideNow;
-            try {
-              if (!hideNow) localStorage.removeItem(FLOATING_HELP_HIDDEN_KEY);
-              else localStorage.setItem(FLOATING_HELP_HIDDEN_KEY, '1');
-            } catch (_e) {}
-            if (typeof saveAllStateInstant === 'function') saveAllStateInstant(false);
-            window.refreshFloatingHelpButton();
+            window.setFloatingHelpHidden(hideNow, { persist: true, pingHeader: hideNow });
             if (typeof showToast === 'function') {
-              showToast(!hideNow ? 'Botón "? Ayuda" activado.' : 'Botón "? Ayuda" ocultado (puedes reactivarlo aquí cuando quieras).', '✓');
+              showToast(!hideNow ? 'Botón "? Ayuda" activado.' : 'Botón "? Ayuda" ocultado. Toca "?" arriba para volver a mostrarlo.', '✓');
             }
           });
         }
@@ -29981,51 +30317,128 @@
         btn._dragBound = true;
         let dragging = false;
         let moved = false;
+        let overDismiss = false;
         let startX = 0, startY = 0, origLeft = 0, origTop = 0;
+        let btnW = 88, btnH = 38;
+        let dismissRect = null;
+        let pendingDx = 0, pendingDy = 0, rafId = 0;
+
+        function hideDismissZone() {
+          const dz = document.getElementById('floatingHelpDismissZone');
+          if (!dz) return;
+          dz.classList.remove('is-visible', 'is-hot');
+          dz.classList.add('hidden');
+          overDismiss = false;
+          dismissRect = null;
+        }
+
+        function showDismissZone() {
+          const dz = document.getElementById('floatingHelpDismissZone');
+          if (!dz) return;
+          dz.classList.remove('hidden');
+          requestAnimationFrame(function() {
+            dz.classList.add('is-visible');
+            dismissRect = dz.getBoundingClientRect();
+          });
+        }
+
+        function paintDragFrame() {
+          rafId = 0;
+          if (!dragging || !moved) return;
+          const maxLeft = Math.max(8, window.innerWidth - btnW - 8);
+          const maxTop = Math.max(8, window.innerHeight - btnH - 8);
+          const nextL = Math.min(maxLeft, Math.max(8, origLeft + pendingDx));
+          const nextT = Math.min(maxTop, Math.max(8, origTop + pendingDy));
+          btn.style.left = nextL + 'px';
+          btn.style.top = nextT + 'px';
+          btn.style.right = 'auto';
+          btn.style.bottom = 'auto';
+
+          const dz = document.getElementById('floatingHelpDismissZone');
+          if (dz && !dz.classList.contains('hidden')) {
+            const r = dismissRect || dz.getBoundingClientRect();
+            const cx = nextL + (btnW / 2);
+            const cy = nextT + (btnH / 2);
+            const pad = 22;
+            const hit = cx >= (r.left - pad) && cx <= (r.right + pad) && cy >= (r.top - pad) && cy <= (r.bottom + pad);
+            if (hit !== overDismiss) {
+              overDismiss = hit;
+              dz.classList.toggle('is-hot', overDismiss);
+            }
+          }
+        }
+
+        const cancelOrFinishDrag = function(e, isCancel) {
+          if (!dragging) return;
+          dragging = false;
+          if (rafId) { cancelAnimationFrame(rafId); rafId = 0; }
+          btn.classList.remove('is-dragging');
+          try { if (e && e.pointerId !== undefined) btn.releasePointerCapture(e.pointerId); } catch (_e) {}
+          const wasOverDismiss = overDismiss && !isCancel;
+          hideDismissZone();
+
+          if (moved) {
+            btn._suppressNextHelpClick = true;
+            setTimeout(function() { btn._suppressNextHelpClick = false; }, 320);
+            if (wasOverDismiss) {
+              // Ocultar sin sobrescribir la última posición válida guardada
+              btn.style.left = '';
+              btn.style.top = '';
+              btn.style.right = '';
+              btn.style.bottom = '';
+              window.setFloatingHelpHidden(true, { persist: true, pingHeader: true });
+              if (typeof showToast === 'function') {
+                showToast('Ayuda movida al botón "?" arriba junto a notificaciones.', '✓');
+              }
+            } else if (!isCancel) {
+              try {
+                const r = btn.getBoundingClientRect();
+                const b = getSafeFloatingBounds(btnW, btnH);
+                const safeL = Math.min(b.maxLeft, Math.max(b.minLeft, Math.round(r.left)));
+                const safeT = Math.min(b.maxTop, Math.max(b.minTop, Math.round(r.top)));
+                btn.style.left = safeL + 'px';
+                btn.style.top = safeT + 'px';
+                localStorage.setItem(FLOATING_HELP_POS_KEY, JSON.stringify({ left: safeL, top: safeT }));
+              } catch (_e) {}
+            }
+          }
+          moved = false;
+        };
 
         btn.addEventListener('pointerdown', function(e) {
           if (e.button !== undefined && e.button !== 0) return;
           const rect = btn.getBoundingClientRect();
           dragging = true;
           moved = false;
+          overDismiss = false;
           startX = e.clientX;
           startY = e.clientY;
           origLeft = rect.left;
           origTop = rect.top;
+          btnW = rect.width || 88;
+          btnH = rect.height || 38;
           btn.classList.add('is-dragging');
           try { btn.setPointerCapture(e.pointerId); } catch (_e) {}
         });
+
         btn.addEventListener('pointermove', function(e) {
           if (!dragging) return;
           const dx = e.clientX - startX;
           const dy = e.clientY - startY;
-          if (!moved && (Math.abs(dx) > 6 || Math.abs(dy) > 6)) moved = true;
-          if (!moved) return;
-          const maxLeft = Math.max(8, window.innerWidth - btn.offsetWidth - 8);
-          const maxTop = Math.max(8, window.innerHeight - btn.offsetHeight - 8);
-          const nextL = Math.min(maxLeft, Math.max(8, origLeft + dx));
-          const nextT = Math.min(maxTop, Math.max(8, origTop + dy));
-          btn.style.left = nextL + 'px';
-          btn.style.top = nextT + 'px';
-          btn.style.right = 'auto';
-          btn.style.bottom = 'auto';
-        });
-        const finishDrag = function(e) {
-          if (!dragging) return;
-          dragging = false;
-          btn.classList.remove('is-dragging');
-          try { if (e && e.pointerId !== undefined) btn.releasePointerCapture(e.pointerId); } catch (_e) {}
-          if (moved) {
-            btn._suppressNextHelpClick = true;
-            setTimeout(function() { btn._suppressNextHelpClick = false; }, 120);
-            try {
-              const r = btn.getBoundingClientRect();
-              localStorage.setItem(FLOATING_HELP_POS_KEY, JSON.stringify({ left: Math.round(r.left), top: Math.round(r.top) }));
-            } catch (_e) {}
+          if (!moved && Math.hypot(dx, dy) >= 12) {
+            moved = true;
+            showDismissZone();
           }
-        };
-        btn.addEventListener('pointerup', finishDrag);
-        btn.addEventListener('pointercancel', finishDrag);
+          if (!moved) return;
+          pendingDx = dx;
+          pendingDy = dy;
+          if (!rafId) rafId = requestAnimationFrame(paintDragFrame);
+        });
+
+        btn.addEventListener('pointerup', function(e) { cancelOrFinishDrag(e, false); });
+        btn.addEventListener('pointercancel', function(e) { cancelOrFinishDrag(e, true); });
+        window.addEventListener('blur', function() { cancelOrFinishDrag(null, true); });
+        document.addEventListener('visibilitychange', function() { if (document.hidden) cancelOrFinishDrag(null, true); });
         window.addEventListener('resize', applySavedFloatingHelpPosition);
       }
       if (document.readyState === 'loading') {
@@ -30048,16 +30461,34 @@
         return null;
       }
 
-      function positionSpotlightRing() {
+      let _spotRaf = 0;
+      let _tourSpotlightSettling = false;
+      let _tourSpotTimer = 0;
+      let _tourSpotScrollTimer = 0;
+
+      function clearTourSpotTimers() {
+        if (_tourSpotTimer) { clearTimeout(_tourSpotTimer); _tourSpotTimer = 0; }
+        if (_tourSpotScrollTimer) { clearTimeout(_tourSpotScrollTimer); _tourSpotScrollTimer = 0; }
+      }
+
+      function hideSpotlightRingInstant() {
+        const ring = document.getElementById('tourSpotlightRing');
+        if (ring) {
+          ring.classList.remove('is-visible');
+          ring.classList.add('hidden');
+        }
+      }
+
+      function positionSpotlightRing(fadeIn) {
         const ring = document.getElementById('tourSpotlightRing');
         const card = document.getElementById('sectionTourCard');
         if (!ring || !_tourState.targetEl) {
-          if (ring) ring.classList.add('hidden');
+          hideSpotlightRingInstant();
           return;
         }
         const rect = _tourState.targetEl.getBoundingClientRect();
         if (rect.width <= 0 || rect.height <= 0 || rect.bottom <= 4 || rect.top >= window.innerHeight - 4 || rect.right <= 4 || rect.left >= window.innerWidth - 4) {
-          ring.classList.add('hidden');
+          hideSpotlightRingInstant();
           return;
         }
         const pad = 6;
@@ -30069,21 +30500,48 @@
         ring.style.left = left + 'px';
         ring.style.width = Math.max(0, right - left) + 'px';
         ring.style.height = Math.max(0, bottom - top) + 'px';
-        ring.classList.remove('hidden');
+        if (fadeIn) {
+          ring.classList.remove('is-visible');
+          ring.classList.remove('hidden');
+          void ring.offsetWidth;
+          ring.classList.add('is-visible');
+        } else {
+          ring.classList.remove('hidden');
+          ring.classList.add('is-visible');
+        }
         if (card) {
-          const targetMidY = rect.top + (rect.height / 2);
-          card.classList.toggle('tour-dock-top', targetMidY > (window.innerHeight * 0.52));
+          const dockTop = (rect.top + (rect.height / 2)) > (window.innerHeight * 0.52);
+          card.classList.toggle('tour-dock-top', dockTop);
+          if (dockTop) {
+            const hdr = document.querySelector('header');
+            const safeTop = hdr ? Math.round(hdr.getBoundingClientRect().bottom + 8) : 76;
+            card.style.top = safeTop + 'px';
+          } else {
+            card.style.top = '';
+          }
         }
       }
 
+      function revealTourSpotlightAfterSettle() {
+        clearTourSpotTimers();
+        _tourSpotlightSettling = false;
+        if (!_tourState.targetEl) return;
+        positionSpotlightRing(true);
+      }
+
       function closeSectionTour(markDone) {
+        clearTourSpotTimers();
+        _tourSpotlightSettling = false;
         if (markDone && _tourState.tabId) markTourSeen(_tourState.tabId);
         const bd = document.getElementById('sectionTourBackdrop');
         const card = document.getElementById('sectionTourCard');
-        const ring = document.getElementById('tourSpotlightRing');
         if (bd) bd.classList.add('hidden');
-        if (card) { card.classList.add('hidden'); card.classList.remove('tour-dock-top'); }
-        if (ring) ring.classList.add('hidden');
+        if (card) {
+          card.classList.add('hidden');
+          card.classList.remove('tour-dock-top');
+          card.style.top = '';
+        }
+        hideSpotlightRingInstant();
         _tourState = { tabId: null, steps: [], idx: 0, targetEl: null };
         if (typeof window.refreshFloatingHelpButton === 'function') window.refreshFloatingHelpButton();
       }
@@ -30101,8 +30559,18 @@
         if (!bd || !card) return;
 
         if (badge) badge.textContent = 'Paso ' + (_tourState.idx + 1) + ' de ' + _tourState.steps.length;
-        if (title) title.textContent = step.title;
+        if (title) title.textContent = (_tourState.idx + 1) + '. ' + String(step.title || '').replace(/^\d+\.\s*/, '');
         if (desc) desc.textContent = step.desc;
+        const tourTip = document.getElementById('sectionTourTip');
+        if (tourTip) {
+          if (step.tip) {
+            tourTip.innerHTML = '<strong>Tip:</strong> ' + escapeHtml(step.tip);
+            tourTip.classList.remove('hidden');
+          } else {
+            tourTip.textContent = '';
+            tourTip.classList.add('hidden');
+          }
+        }
         if (prevBtn) prevBtn.classList.toggle('invisible', _tourState.idx === 0);
         if (nextBtn) nextBtn.textContent = (_tourState.idx === _tourState.steps.length - 1) ? 'Listo' : 'Siguiente';
 
@@ -30110,66 +30578,250 @@
         card.classList.remove('hidden');
         if (typeof window.refreshFloatingHelpButton === 'function') window.refreshFloatingHelpButton();
 
+        clearTourSpotTimers();
+        hideSpotlightRingInstant();
         const targetEl = resolveFirstVisibleTarget(step.sels);
         _tourState.targetEl = (targetEl && targetEl.id !== _tourState.tabId) ? targetEl : null;
         if (_tourState.targetEl) {
-          try { _tourState.targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_e) {}
-          setTimeout(positionSpotlightRing, 240);
-          positionSpotlightRing();
+          const r = _tourState.targetEl.getBoundingClientRect();
+          const alreadyInView = r.top >= 76 && r.bottom <= (window.innerHeight - 96);
+          if (alreadyInView) {
+            _tourSpotlightSettling = false;
+            requestAnimationFrame(function() {
+              if (_tourState.targetEl) positionSpotlightRing(true);
+            });
+          } else {
+            _tourSpotlightSettling = true;
+            try { _tourState.targetEl.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_e) {}
+            _tourSpotTimer = setTimeout(revealTourSpotlightAfterSettle, 360);
+          }
         } else {
-          const ring = document.getElementById('tourSpotlightRing');
-          if (ring) ring.classList.add('hidden');
+          _tourSpotlightSettling = false;
           card.classList.remove('tour-dock-top');
+          card.style.top = '';
         }
       }
 
-      function getFilteredHelpSteps(tabId) {
-        const cfg = SECTION_HELP[tabId];
-        if (!cfg || !Array.isArray(cfg.steps)) return [];
-        const isBasic = Boolean(state.appProfile && state.appProfile.uiLevel === 'basic');
-        return cfg.steps.filter(function(s) {
-          if (isBasic && s.tier === 'advanced') return false;
-          if (!isBasic && s.tier === 'basic') return false;
-          return true;
-        });
+      function isHelpItemAllowedByProfile(item) {
+        if (!item) return false;
+        const prof = state.appProfile || {};
+        const isBasic = prof.uiLevel === 'basic';
+        const ctx = prof.context || 'family';
+        if (isBasic && item.tier === 'advanced') return false;
+        if (!isBasic && item.tier === 'basic') return false;
+        if (item.requiredContext && item.requiredContext !== ctx) return false;
+        if (item.requiredModule && typeof window.isModuleEffectivelyActive === 'function') {
+          if (!window.isModuleEffectivelyActive(item.requiredModule)) return false;
+        }
+        return true;
       }
 
-      window.openSectionHelpModal = function openSectionHelpModal(tabId) {
+      function getFilteredHelpSteps(tabId, requireVisibleTarget) {
+        const cfg = getModuleHelpConfig(tabId);
+        if (!cfg || !Array.isArray(cfg.steps)) return [];
+        const list = cfg.steps.filter(isHelpItemAllowedByProfile);
+        if (!requireVisibleTarget) return list;
+        const visibleOnly = list.filter(function(st) {
+          const el = resolveFirstVisibleTarget(st.sels);
+          return Boolean(el);
+        });
+        return visibleOnly.length ? visibleOnly : list;
+      }
+
+      function setHelpModalView(viewName, focusTermId) {
+        _helpModalView = viewName || 'current';
+        const vCur = document.getElementById('helpTabCurrent');
+        const vAcad = document.getElementById('helpTabAcademy');
+        const vGlos = document.getElementById('helpTabGlossary');
+        const footer = document.getElementById('sectionHelpFooter');
+        const eyebrow = document.getElementById('sectionHelpEyebrow');
+        const titleEl = document.getElementById('sectionHelpTitle');
+
+        if (vCur) vCur.classList.toggle('hidden', _helpModalView !== 'current');
+        if (vAcad) vAcad.classList.toggle('hidden', _helpModalView !== 'academy');
+        if (vGlos) vGlos.classList.toggle('hidden', _helpModalView !== 'glossary');
+        if (footer) footer.classList.toggle('hidden', _helpModalView !== 'current');
+
+        document.querySelectorAll('#sectionHelpModal [data-help-view]').forEach(function(b) {
+          const active = b.getAttribute('data-help-view') === _helpModalView;
+          b.classList.toggle('is-active', active);
+          b.setAttribute('aria-selected', active ? 'true' : 'false');
+        });
+
+        if (_helpModalView === 'current') {
+          const cfg = getModuleHelpConfig(_helpModalTabId);
+          if (eyebrow) eyebrow.textContent = 'Guía práctica de esta sección';
+          if (titleEl && cfg) titleEl.textContent = cfg.title;
+        } else if (_helpModalView === 'academy') {
+          if (eyebrow) eyebrow.textContent = 'Centro de Aprendizaje (14 módulos)';
+          if (titleEl) titleEl.textContent = 'Todos los módulos y subsecciones';
+          renderAcademyList();
+        } else if (_helpModalView === 'glossary') {
+          if (eyebrow) eyebrow.textContent = 'Conceptos financieros en español simple';
+          if (titleEl) titleEl.textContent = 'Glosario financiero (CLP)';
+          renderGlossaryList(focusTermId || '');
+        }
+      }
+
+      function normalizeSearchStr(str) {
+        return String(str || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+      }
+
+      function renderAcademyList() {
+        const host = document.getElementById('helpAcademyList');
+        if (!host) return;
+        const cat = getHelpCatalog();
+        const searchEl = document.getElementById('helpAcademySearch');
+        const q = normalizeSearchStr(searchEl ? searchEl.value.trim() : '');
+        const mods = cat.modules || {};
+        const tabOrder = Object.keys(mods);
+
+        const cards = [];
+        tabOrder.forEach(function(tid) {
+          const m = mods[tid];
+          if (!m) return;
+          if (_academyFilter !== 'all' && m.category !== _academyFilter) return;
+          const haystack = normalizeSearchStr(
+            m.title + ' ' + m.summary + ' ' + (m.quickTip || '') + ' ' +
+            (m.steps || []).map(function(s) { return s.title + ' ' + s.desc + ' ' + (s.tip || ''); }).join(' ')
+          );
+          if (q && haystack.indexOf(q) === -1) return;
+
+          const modActive = !m.requiredModule || typeof window.isModuleEffectivelyActive !== 'function' || window.isModuleEffectivelyActive(m.requiredModule);
+          const ctxOk = !m.requiredContext || (state.appProfile && state.appProfile.context === m.requiredContext);
+          const canNavigate = modActive && ctxOk;
+          const badgeCls = m.category === 'Esenciales' ? 'help-badge-basic' : 'help-badge-adv';
+
+          const subHtml = (m.steps || []).filter(isHelpItemAllowedByProfile).map(function(st) {
+            return '<div class="p-2.5 rounded-lg bg-slate-50 border border-slate-200 space-y-1">' +
+              '<div class="font-bold text-slate-900 text-[11.5px]">' + escapeHtml(st.title) + '</div>' +
+              '<div class="text-[11px] text-slate-700">' + escapeHtml(st.desc) + '</div>' +
+              (st.tip ? '<div class="help-tip-box"><strong>Tip:</strong> ' + escapeHtml(st.tip) + '</div>' : '') +
+            '</div>';
+          }).join('');
+
+          const navBtn = canNavigate
+            ? '<button type="button" data-help-go-tab="' + escapeHtml(tid) + '" class="px-3 py-1.5 rounded-lg bg-[#0A2558] hover:bg-[#133878] text-white text-[11px] font-bold transition">Ir a esta sección →</button>'
+            : '<button type="button" data-help-go-tab="tab-config" class="px-3 py-1.5 rounded-lg bg-amber-100 hover:bg-amber-200 text-amber-900 text-[11px] font-bold transition">Módulo oculto • Activar en Config</button>';
+
+          cards.push(
+            '<details class="help-acc"' + (q ? ' open' : '') + '>' +
+              '<summary>' +
+                '<span class="flex items-center gap-2 min-w-0">' +
+                  '<span class="truncate">' + escapeHtml(m.title) + '</span>' +
+                  '<span class="' + badgeCls + ' shrink-0">' + escapeHtml(m.category || 'Módulo') + '</span>' +
+                '</span>' +
+              '</summary>' +
+              '<div class="help-acc-body">' +
+                '<p class="text-slate-700 font-medium">' + escapeHtml(m.summary) + '</p>' +
+                (m.quickTip ? '<div class="help-tip-box"><strong>Tip clave:</strong> ' + escapeHtml(m.quickTip) + '</div>' : '') +
+                '<div class="space-y-1.5 pt-1">' + subHtml + '</div>' +
+                '<div class="flex items-center gap-2 flex-wrap pt-2 border-t border-slate-100">' +
+                  navBtn +
+                  (canNavigate ? '<button type="button" data-academy-launch-tour="' + escapeHtml(tid) + '" class="px-3 py-1.5 rounded-lg bg-teal-50 hover:bg-teal-100 text-teal-900 border border-teal-200 text-[11px] font-bold transition">Ver recorrido</button>' : '') +
+                '</div>' +
+              '</div>' +
+            '</details>'
+          );
+        });
+
+        host.innerHTML = cards.length
+          ? cards.join('')
+          : '<div class="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">No encontramos módulos con ese término. Prueba con "cuotas", "sueldo", "tarjeta" o "cartola".</div>';
+      }
+
+      function renderGlossaryList(focusTermId) {
+        const host = document.getElementById('helpGlossaryList');
+        if (!host) return;
+        const cat = getHelpCatalog();
+        const searchEl = document.getElementById('helpGlossarySearch');
+        const q = normalizeSearchStr(searchEl ? searchEl.value.trim() : '');
+        const items = (cat.glossary || []).filter(function(g) {
+          if (!q) return true;
+          const hay = normalizeSearchStr(g.term + ' ' + g.keywords + ' ' + g.simple + ' ' + g.example + ' ' + g.tip);
+          return hay.indexOf(q) !== -1;
+        });
+
+        host.innerHTML = items.length ? items.map(function(g) {
+          const isFocus = focusTermId && g.id === focusTermId;
+          return '<details class="help-acc" data-glossary-id="' + escapeHtml(g.id) + '"' + ((isFocus || q) ? ' open' : '') + '>' +
+            '<summary><span>' + escapeHtml(g.term) + '</span></summary>' +
+            '<div class="help-acc-body">' +
+              '<p class="text-slate-800 font-medium">' + escapeHtml(g.simple) + '</p>' +
+              (g.tip ? '<div class="help-tip-box"><strong>Tip:</strong> ' + escapeHtml(g.tip) + '</div>' : '') +
+              (g.tab ? '<div class="pt-1"><button type="button" data-help-go-tab="' + escapeHtml(g.tab) + '" class="text-[11px] font-bold text-[#0A2558] hover:underline">Ir a la sección →</button></div>' : '') +
+            '</div>' +
+          '</details>';
+        }).join('') : '<div class="p-4 text-center text-xs text-slate-500 bg-slate-50 rounded-xl border border-slate-200">Sin coincidencias en el glosario. Prueba con "cierre", "cuotas", "UF" o "flujo".</div>';
+
+        if (focusTermId) {
+          setTimeout(function() {
+            const target = host.querySelector('[data-glossary-id="' + focusTermId + '"]');
+            if (target && target.scrollIntoView) target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 80);
+        }
+      }
+
+      window.openSectionHelpModal = function openSectionHelpModal(tabId, initialView) {
         const tid = tabId || state.activeTab || 'tab-inicio';
-        const cfg = SECTION_HELP[tid];
+        const cfg = getModuleHelpConfig(tid);
         const modal = document.getElementById('sectionHelpModal');
         if (!cfg || !modal) return;
+        _helpModalTabId = tid;
         markTourSeen(tid);
         window.refreshFloatingHelpButton(tid);
 
-        const steps = getFilteredHelpSteps(tid);
+        const steps = getFilteredHelpSteps(tid, tid === (state.activeTab || 'tab-inicio'));
         const titleEl = document.getElementById('sectionHelpTitle');
         const sumEl = document.getElementById('sectionHelpSummary');
+        const tipEl = document.getElementById('sectionHelpQuickTip');
+        const termsBar = document.getElementById('sectionHelpTermsBar');
+        const subsWrap = document.getElementById('sectionHelpSubsectionsWrap');
+        const subsEl = document.getElementById('sectionHelpSubsections');
         const exEl = document.getElementById('sectionHelpExamples');
         const stepsEl = document.getElementById('sectionHelpStepsList');
         const startTourBtn = document.getElementById('btnStartInteractiveTourFromHelp');
 
         if (titleEl) titleEl.textContent = cfg.title;
         if (sumEl) sumEl.textContent = cfg.summary;
-        if (exEl) {
-          exEl.innerHTML = (cfg.examples || []).map(function(ex) {
-            return '<div class="p-3 rounded-xl bg-teal-50/80 border border-teal-200 space-y-1">' +
-              '<div class="text-xs font-extrabold text-teal-950">💡 ' + escapeHtml(ex.title) + '</div>' +
-              '<p class="text-[11px] text-teal-900 leading-relaxed">' + escapeHtml(ex.text) + '</p>' +
-              (ex.actionTab ? '<button type="button" data-help-go-tab="' + escapeHtml(ex.actionTab) + '" class="mt-1 inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-teal-700 hover:bg-teal-600 text-white text-[11px] font-bold transition">' + escapeHtml(ex.actionLabel || 'Probar ahora') + ' →</button>' : '') +
-            '</div>';
-          }).join('');
+        if (tipEl) {
+          if (cfg.quickTip) {
+            tipEl.innerHTML = '<strong>Tip clave:</strong> ' + escapeHtml(cfg.quickTip);
+            tipEl.classList.remove('hidden');
+          } else {
+            tipEl.classList.add('hidden');
+          }
         }
+        if (termsBar) {
+          const cat = getHelpCatalog();
+          const gMap = {};
+          (cat.glossary || []).forEach(function(g) { gMap[g.id] = g; });
+          const chips = (cfg.terms || []).filter(function(id) { return Boolean(gMap[id]); }).map(function(id) {
+            return '<button type="button" data-open-glossary-term="' + escapeHtml(id) + '" class="help-term-chip">? ' + escapeHtml(gMap[id].term) + '</button>';
+          });
+          if (chips.length) {
+            termsBar.innerHTML = chips.join('');
+            termsBar.classList.remove('hidden');
+          } else {
+            termsBar.innerHTML = '';
+            termsBar.classList.add('hidden');
+          }
+        }
+        if (subsWrap) subsWrap.classList.add('hidden');
+        if (subsEl) subsEl.innerHTML = '';
+        if (exEl) { exEl.innerHTML = ''; exEl.classList.add('hidden'); }
+        const countEl = document.getElementById('sectionHelpStepsCount');
+        if (countEl) countEl.textContent = steps.length ? (steps.length + ' pasos') : '';
         if (stepsEl) {
           stepsEl.innerHTML = steps.map(function(st, i) {
             const tEl = resolveFirstVisibleTarget(st.sels);
-            const hasVis = Boolean(tEl && tEl.id !== tid);
+            const hasVis = Boolean(tEl);
             return '<div class="p-2.5 rounded-xl bg-slate-50 border border-slate-200 flex items-start justify-between gap-2">' +
-              '<div class="space-y-0.5">' +
-                '<div class="text-xs font-bold text-slate-900">' + escapeHtml(st.title) + '</div>' +
+              '<div class="space-y-1 min-w-0">' +
+                '<div class="text-xs font-bold text-slate-900">' + escapeHtml((i + 1) + '. ' + String(st.title || '').replace(/^\d+\.\s*/, '')) + '</div>' +
                 '<div class="text-[11px] text-slate-600 leading-relaxed">' + escapeHtml(st.desc) + '</div>' +
               '</div>' +
-              (hasVis ? '<button type="button" data-help-spot-idx="' + i + '" data-help-spot-tab="' + escapeHtml(tid) + '" class="shrink-0 px-2 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[#0A2558] text-[10px] font-extrabold transition">Ver</button>' : '') +
+              (hasVis ? '<button type="button" data-help-spot-idx="' + i + '" data-help-spot-tab="' + escapeHtml(tid) + '" class="shrink-0 px-2.5 py-1 rounded-lg bg-white hover:bg-slate-100 border border-slate-300 text-[#0A2558] text-[10px] font-extrabold transition">Ver</button>' : '') +
             '</div>';
           }).join('');
         }
@@ -30177,6 +30829,7 @@
           startTourBtn.setAttribute('data-tour-tab', tid);
           startTourBtn.classList.toggle('hidden', steps.length === 0);
         }
+        setHelpModalView(initialView || 'current');
         modal.classList.remove('hidden');
         modal.classList.add('flex');
         if (typeof window.refreshFloatingHelpButton === 'function') window.refreshFloatingHelpButton(tid);
@@ -30188,6 +30841,11 @@
           modal.classList.add('hidden');
           modal.classList.remove('flex');
         }
+        // Limpiar DOM efímero de listas pesadas al cerrar
+        const acadHost = document.getElementById('helpAcademyList');
+        const glosHost = document.getElementById('helpGlossaryList');
+        if (acadHost) acadHost.innerHTML = '';
+        if (glosHost) glosHost.innerHTML = '';
         if (typeof window.refreshFloatingHelpButton === 'function') window.refreshFloatingHelpButton();
       };
 
@@ -30197,23 +30855,95 @@
       };
 
       window.maybeStartSectionTour = function(tabId, force, startIdx) {
-        if (!tabId || !SECTION_HELP[tabId]) return;
-        if (!force) return; // Tours siempre a demanda desde el botón '?' o menú
-        const steps = getFilteredHelpSteps(tabId);
-        if (!steps.length) return;
-        window.closeSectionHelpModal();
-        _tourState = { tabId: tabId, steps: steps, idx: Math.max(0, Math.min(steps.length - 1, Number(startIdx || 0))), targetEl: null };
-        renderTourStep();
+        if (!tabId || !getModuleHelpConfig(tabId)) return;
+        if (!force) return; // Tours siempre a demanda desde el botón '?' o Centro de Aprendizaje
+        const launch = function() {
+          const steps = getFilteredHelpSteps(tabId, true);
+          if (!steps.length) return;
+          window.closeSectionHelpModal();
+          _tourState = { tabId: tabId, steps: steps, idx: Math.max(0, Math.min(steps.length - 1, Number(startIdx || 0))), targetEl: null };
+          renderTourStep();
+        };
+        if (state.activeTab !== tabId && typeof switchTab === 'function') {
+          window.closeSectionHelpModal();
+          switchTab(tabId);
+          requestAnimationFrame(function() { setTimeout(launch, 140); });
+        } else {
+          launch();
+        }
       };
 
-      window.addEventListener('scroll', function() { if (_tourState.targetEl) positionSpotlightRing(); }, true);
+      window.addEventListener('scroll', function() {
+        if (!_tourState.targetEl) return;
+        if (_tourSpotlightSettling) {
+          if (_tourSpotScrollTimer) clearTimeout(_tourSpotScrollTimer);
+          _tourSpotScrollTimer = setTimeout(revealTourSpotlightAfterSettle, 95);
+          return;
+        }
+        if (_spotRaf) return;
+        _spotRaf = requestAnimationFrame(function() { _spotRaf = 0; positionSpotlightRing(false); });
+      }, true);
       window.addEventListener('resize', function() { if (_tourState.targetEl) positionSpotlightRing(); });
 
+      document.addEventListener('input', function(e) {
+        if (e.target && e.target.id === 'helpAcademySearch') {
+          clearTimeout(_academySearchTimer);
+          _academySearchTimer = setTimeout(renderAcademyList, 160);
+        } else if (e.target && e.target.id === 'helpGlossarySearch') {
+          clearTimeout(_glossarySearchTimer);
+          _glossarySearchTimer = setTimeout(function() { renderGlossaryList(''); }, 160);
+        }
+      });
+
       document.addEventListener('click', function(e) {
+        const hdrRestore = e.target.closest('#btnHeaderRestoreHelp');
+        if (hdrRestore) {
+          if (isAnyBlockingOverlayVisible()) return;
+          window.setFloatingHelpHidden(false, { persist: true });
+          window.openSectionHelpModal(state.activeTab || 'tab-inicio', 'current');
+          return;
+        }
+        const drawerAcad = e.target.closest('#btnDrawerOpenAcademy');
+        if (drawerAcad) {
+          if (typeof closeMobileDrawer === 'function') closeMobileDrawer();
+          setTimeout(function() { window.openSectionHelpModal(state.activeTab || 'tab-inicio', 'academy'); }, 120);
+          return;
+        }
+        const viewBtn = e.target.closest('#sectionHelpModal [data-help-view]');
+        if (viewBtn) {
+          setHelpModalView(viewBtn.getAttribute('data-help-view'));
+          return;
+        }
+        const termBtn = e.target.closest('[data-open-glossary-term]');
+        if (termBtn) {
+          const termId = termBtn.getAttribute('data-open-glossary-term') || '';
+          const gs = document.getElementById('helpGlossarySearch');
+          if (gs) gs.value = '';
+          setHelpModalView('glossary', termId);
+          return;
+        }
+        const acadFilt = e.target.closest('[data-academy-filter]');
+        if (acadFilt) {
+          _academyFilter = acadFilt.getAttribute('data-academy-filter') || 'all';
+          document.querySelectorAll('[data-academy-filter]').forEach(function(b) {
+            const on = b.getAttribute('data-academy-filter') === _academyFilter;
+            b.className = on
+              ? 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0A2558] text-white'
+              : 'px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+          });
+          renderAcademyList();
+          return;
+        }
+        const acadTour = e.target.closest('[data-academy-launch-tour]');
+        if (acadTour) {
+          const destTid = acadTour.getAttribute('data-academy-launch-tour');
+          if (destTid) window.maybeStartSectionTour(destTid, true, 0);
+          return;
+        }
         const fHelpBtn = e.target.closest('#btnFloatingSectionHelp');
         if (fHelpBtn) {
           if (fHelpBtn._suppressNextHelpClick) return;
-          window.openSectionHelpModal(state.activeTab || 'tab-inicio');
+          window.openSectionHelpModal(state.activeTab || 'tab-inicio', 'current');
           return;
         }
         if (e.target.closest('#btnCloseSectionHelpModal') || e.target.id === 'sectionHelpModal') {
@@ -30272,9 +31002,9 @@
           } catch (_e) {}
           if (typeof closeMobileDrawer === 'function') closeMobileDrawer();
           if (typeof window.renderHomeFirstStepsCard === 'function') window.renderHomeFirstStepsCard();
-          window.refreshFloatingHelpButton();
+          window.setFloatingHelpHidden(false, { persist: true });
           showToast('Guías restauradas. Toca el botón "? Ayuda" en cualquier sección.', '✓');
-          setTimeout(function() { window.openSectionHelpModal(state.activeTab || 'tab-inicio'); }, 220);
+          setTimeout(function() { window.openSectionHelpModal(state.activeTab || 'tab-inicio', 'current'); }, 220);
         }
       });
 
@@ -30566,39 +31296,82 @@
     })();
   </script>
 
+  <!-- Zona de descarte al arrastrar el botón flotante de ayuda -->
+  <div id="floatingHelpDismissZone" class="hidden" aria-hidden="true">
+    <span class="w-5 h-5 rounded-full bg-white/20 flex items-center justify-center text-xs font-black">✕</span>
+    <span>Soltar aquí para ocultar</span>
+  </div>
+
   <!-- Botón flotante de Ayuda contextual por sección -->
-  <button type="button" id="btnFloatingSectionHelp" class="hidden" title="Guía y tutorial de esta sección">
+  <button type="button" id="btnFloatingSectionHelp" class="hidden" title="Guía y tutorial de esta sección (arrastra a ✕ para ocultar)">
     <span>?</span>
     <span>Ayuda</span>
     <span id="floatingHelpPulseDot" class="help-pulse-dot hidden"></span>
   </button>
 
-  <!-- Hoja / Modal de Guía Práctica por Sección -->
+  <!-- Hoja / Modal Unificado de Guía por Sección, Centro de Aprendizaje y Glosario -->
   <div id="sectionHelpModal" class="fixed inset-0 z-[65] hidden bg-slate-900/60 backdrop-blur-xs items-end sm:items-center justify-center p-0 sm:p-4 overflow-y-auto">
-    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="bg-gradient-to-r from-[#0A2558] to-teal-700 text-white px-5 py-4 flex items-center justify-between gap-2 shrink-0">
-        <div>
-          <div class="text-[10px] font-bold uppercase tracking-wider text-teal-200">Guía práctica de esta sección</div>
-          <h3 id="sectionHelpTitle" class="text-sm sm:text-base font-extrabold leading-tight">Ayuda</h3>
+    <div class="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-xl max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="bg-gradient-to-r from-[#0A2558] to-teal-700 text-white px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <div id="sectionHelpEyebrow" class="text-[10px] font-bold uppercase tracking-wider text-teal-200">Guía práctica y aprendizaje</div>
+          <h3 id="sectionHelpTitle" class="text-sm sm:text-base font-extrabold leading-tight truncate">Ayuda</h3>
         </div>
-        <button type="button" id="btnCloseSectionHelpModal" class="text-white/80 hover:text-white font-bold px-2 py-1 rounded-lg bg-white/10">✕</button>
+        <button type="button" id="btnCloseSectionHelpModal" class="text-white/80 hover:text-white font-bold px-2.5 py-1 rounded-lg bg-white/10 shrink-0">✕</button>
       </div>
-      <div class="p-4 sm:p-5 space-y-4 overflow-y-auto">
-        <p id="sectionHelpSummary" class="text-xs text-slate-700 leading-relaxed font-medium"></p>
+
+      <!-- Pestañas internas unificadas -->
+      <div class="px-3 py-2 bg-slate-100 border-b border-slate-200 flex items-center gap-1.5 shrink-0" role="tablist" aria-label="Secciones de ayuda">
+        <button type="button" id="btnHelpTabCurrent" data-help-view="current" class="help-tab-btn is-active" role="tab" aria-selected="true">Esta sección</button>
+        <button type="button" id="btnHelpTabAcademy" data-help-view="academy" class="help-tab-btn" role="tab" aria-selected="false">Todos los módulos</button>
+        <button type="button" id="btnHelpTabGlossary" data-help-view="glossary" class="help-tab-btn" role="tab" aria-selected="false">Glosario</button>
+      </div>
+
+      <!-- Vista 1: Guía limpia enfocada en recorrido interactivo paso a paso -->
+      <div id="helpTabCurrent" class="p-4 sm:p-5 space-y-3.5 overflow-y-auto">
         <div class="space-y-2">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Ejemplos del día a día</div>
-          <div id="sectionHelpExamples" class="space-y-2"></div>
+          <p id="sectionHelpSummary" class="text-xs text-slate-700 leading-relaxed font-medium"></p>
+          <div id="sectionHelpQuickTip" class="help-tip-box hidden"></div>
+          <div id="sectionHelpTermsBar" class="flex flex-wrap gap-1.5 hidden"></div>
         </div>
+        <div id="sectionHelpSubsectionsWrap" class="hidden"><div id="sectionHelpSubsections"></div></div>
+        <div id="sectionHelpExamples" class="hidden"></div>
         <div class="space-y-2">
-          <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Paso a paso en esta pantalla</div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="text-[11px] font-extrabold uppercase tracking-wider text-slate-500">Recorrido guiado paso a paso</div>
+            <span id="sectionHelpStepsCount" class="text-[10px] font-bold text-slate-500"></span>
+          </div>
           <div id="sectionHelpStepsList" class="space-y-2"></div>
         </div>
       </div>
-      <div class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
-        <button type="button" id="btnStartInteractiveTourFromHelp" class="flex-1 py-2.5 px-4 rounded-xl bg-[#0A2558] hover:bg-[#133878] text-white text-xs font-extrabold transition shadow-sm">🎯 Iniciar recorrido en pantalla</button>
+
+      <!-- Vista 2: Centro de Aprendizaje (14 módulos y subsecciones) -->
+      <div id="helpTabAcademy" class="hidden p-4 sm:p-5 space-y-3 overflow-y-auto">
+        <div class="space-y-2">
+          <input type="search" id="helpAcademySearch" placeholder="Buscar módulo, subsección o tema (ej. cuotas, sueldo, cartola)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0A2558]/30" />
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <button type="button" data-academy-filter="all" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-[#0A2558] text-white">Todos (14)</button>
+            <button type="button" data-academy-filter="Esenciales" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Esenciales</button>
+            <button type="button" data-academy-filter="Avanzados" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Avanzados</button>
+          </div>
+        </div>
+        <div id="helpAcademyList" class="space-y-2.5"></div>
+      </div>
+
+      <!-- Vista 3: Glosario financiero en lenguaje simple (Chile / CLP) -->
+      <div id="helpTabGlossary" class="hidden p-4 sm:p-5 space-y-3 overflow-y-auto">
+        <input type="search" id="helpGlossarySearch" placeholder="Buscar término financiero (ej. ciclo, cierre, UF, flujo, cuotas)..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#0A2558]/30" />
+        <div id="helpGlossaryList" class="space-y-2"></div>
+      </div>
+
+      <div id="sectionHelpFooter" class="px-4 py-3 bg-slate-50 border-t border-slate-200 flex items-center justify-between gap-2 shrink-0">
+        <button type="button" id="btnStartInteractiveTourFromHelp" class="flex-1 py-2.5 px-4 rounded-xl bg-[#0A2558] hover:bg-[#133878] text-white text-xs font-extrabold transition shadow-sm">Iniciar recorrido en pantalla</button>
       </div>
     </div>
   </div>
+
+  <!-- Catálogo JSON inerte de Ayuda, Academia y Glosario (parseo perezoso bajo demanda) -->
+  <script type="application/json" id="helpCatalogData">{"version":"2.6.0-alpha.126","glossary":[{"id":"balance-mensual","term":"Balance Mensual (Disponible)","tab":"tab-inicio","keywords":"disponible saldo mes queda plata sobra","simple":"Es la plata que realmente te queda libre este mes después de descontar tus gastos y ahorros registrados.","tip":"Míralo antes de hacer una compra no planificada: si está cerca de $0, conviene esperar al próximo mes."},{"id":"flujo-vs-presupuesto","term":"Flujo de Caja vs. Presupuesto","tab":"tab-presupuesto","keywords":"flujo caja presupuesto diferencia efectivo","simple":"Presupuesto mide lo que planeaste gastar por categoría; Flujo de Caja mide la plata real que entró y salió de tus cuentas.","tip":"Usa Presupuesto para no pasarte de tu límite y Flujo de Caja para asegurar liquidez cuando venzan tus cuentas."},{"id":"ciclo-facturacion","term":"Ciclo de Facturación (TC)","tab":"tab-tarjetas","keywords":"ciclo facturacion tarjeta credito periodo corte","simple":"Es el período de ~30 días en que el banco junta tus compras con tarjeta de crédito para cobrártelas en una sola cuenta.","tip":"Configura el día de cierre exacto de cada tarjeta en TC & Cuentas para que la app proyecte tu cuota sin errores."},{"id":"cierre-vs-vencimiento","term":"Día de Cierre vs. Día de Vencimiento","tab":"tab-tarjetas","keywords":"cierre vencimiento fecha pago corte estado cuenta","simple":"El día de cierre corta qué compras entran en el estado de cuenta; el día de vencimiento es la fecha límite para pagar sin intereses.","tip":"Activa recordatorios en la campana superior para pagar 2 días antes del vencimiento."},{"id":"facturado-por-facturar","term":"Facturado vs. Por Facturar","tab":"tab-tarjetas","keywords":"facturado por facturar proximo ciclo tarjeta","simple":"Facturado es lo que ya cerró y debes pagar ahora; Por Facturar son compras recientes que se cobrarán en el ciclo siguiente.","tip":"Revisa siempre el monto facturado para no adelantar por error compras del próximo ciclo."},{"id":"cuotas-tc","term":"Compras en Cuotas","tab":"tab-registro","keywords":"cuotas sin interes credito meses dividir","simple":"Dividir una compra en varios meses reduce el golpe hoy, pero compromete parte de tu sueldo futuro mes a mes.","tip":"Procura que la suma de tus cuotas mensuales no supere el 20% de tu ingreso."},{"id":"pago-impacto-cero","term":"Pago de Tarjeta (Impacto $0)","tab":"tab-registro","keywords":"pago tarjeta impacto cero duplica gasto doble","simple":"El gasto ya se contó cuando compraste con la tarjeta; pagar la tarjeta después solo mueve plata para saldar esa deuda, por eso no vuelve a restar presupuesto.","tip":"Registra siempre el pago de tu estado de cuenta usando el tipo 'Pago → Tarjeta de Crédito'."},{"id":"saldo-real-cuadre","term":"Saldo Real por Cuenta (Cuadre)","tab":"tab-tarjetas","keywords":"saldo real cuadre cuenta corriente debito banco","simple":"Es el monto exacto que ves hoy en la app de tu banco o cuenta vista, usado como base para contrastar tus registros.","tip":"Haz un cuadre rápido una vez a la semana para detectar compras chicas que se te olvidó anotar."},{"id":"gastos-fijos-variables","term":"Gastos Fijos vs. Variables","tab":"tab-distribuidor","keywords":"fijos variables arriendo luz agua comida ocio","simple":"Fijos son pagos obligatorios casi iguales todos los meses (arriendo, internet); Variables cambian según tus decisiones diarias (comida, salidas).","tip":"Cubre primero todos tus gastos fijos al recibir el sueldo; lo que sobra define tus variables y ahorro."},{"id":"gastos-comunes","term":"Gastos Comunes (División en pareja)","tab":"tab-comunes","keywords":"comunes pareja compartido equitativo proporcional 50 50","simple":"Gastos compartidos del hogar que se reparten entre integrantes en partes iguales (50/50) o proporcionales al sueldo.","tip":"Marca 'Cargo a: Compartido' al registrar compras del hogar para que el cálculo mensual sea automático."},{"id":"gastos-personales-deudas","term":"Gastos Personales y Devoluciones","tab":"tab-deudas","keywords":"personal integrante devolucion prestado me deben","simple":"Lleva el control separado de lo que gasta cada persona o lo que pagaste por otro integrante y luego te devolvió.","tip":"Cuando te transfieran de vuelta, regístralo como Ingreso (Reembolso) a nombre de esa persona."},{"id":"distribuidor-sueldo","term":"Presupuesto Base Cero (Distribuidor)","tab":"tab-distribuidor","keywords":"distribuidor presupuesto base cero asignar sueldo","simple":"Consiste en asignarle un destino claro a cada peso de tu sueldo al inicio del mes antes de gastarlo.","tip":"No significa quedar sin dinero: significa decidir tú adónde va cada peso en vez de adivinar a fin de mes."},{"id":"pagos-recurrentes","term":"Pagos Recurrentes","tab":"tab-recurrentes","keywords":"recurrentes cuentas fijas luz agua suscripcion netflix","simple":"Compromisos que se repiten todos los meses (arriendo, luz, agua, celular, suscripciones) con fecha de pago conocida.","tip":"Revisa tus suscripciones cada 3 meses para cancelar servicios que ya no usas."},{"id":"fondo-emergencia-bolsillos","term":"Fondo de Emergencia y Bolsillos","tab":"tab-ahorros","keywords":"ahorro emergencia bolsillo meta colchon imprevisto","simple":"El Fondo de Emergencia cubre imprevistos reales; los Bolsillos separan metas concretas (vacaciones, auto, regalos).","tip":"Una meta inicial saludable es juntar al menos 3 meses de tus gastos fijos básicos."},{"id":"gasto-hormiga","term":"Gasto Hormiga","tab":"tab-analisis","keywords":"hormiga cafe delivery snack compras chicas fuga","simple":"Compras pequeñas y frecuentes que parecen inofensivas por separado, pero sumadas en el mes se llevan gran parte del sueldo.","tip":"Revisa Análisis una vez al mes para ver qué comercios pequeños se repiten más de lo esperado."},{"id":"credito-prestamo","term":"Crédito / Préstamo","tab":"tab-creditos","keywords":"credito prestamo consumo hipotecario automotriz cae deuda","simple":"Deudas formales con cuotas fijas mensuales (consumo, automotriz, hipotecario o préstamo familiar) donde sigues cuántas cuotas faltan.","tip":"Registra cada cuota pagada desde Créditos para mantener actualizado tu saldo pendiente."},{"id":"autoregistro-duplicados","term":"Autoregistro y Duplicados","tab":"tab-importar","keywords":"autoregistro importar cartola pdf boleta duplicado ia","simple":"Permite subir una foto, PDF, Excel o CSV de tu banco para leer movimientos y avisarte si alguno ya estaba guardado.","tip":"Sube tu cartola una vez por semana para revisar y aprobar todo en menos de 1 minuto."},{"id":"uf-chile","term":"UF (Unidad de Fomento)","tab":"tab-creditos","keywords":"uf unidad fomento reajuste ipc dividendo seguro","simple":"Unidad de cuenta chilena reajustable según la inflación (IPC) usada en arriendos, seguros y dividendos.","tip":"Actualiza el equivalente en CLP de tus pagos en UF cada par de meses en Pagos Recurrentes."}],"modules":{"tab-inicio":{"title":"Inicio — Tu resumen del mes","category":"Esenciales","tier":"all","summary":"Tablero principal para saber en segundos cuánta plata te queda disponible este mes y entrar rápido a registrar.","quickTip":"Toca cualquier monto de gasto dentro de la tarjeta principal para desplegar el detalle exacto de compras.","terms":["balance-mensual","flujo-vs-presupuesto","saldo-real-cuadre"],"steps":[{"sels":["#homeBalanceTopRow","#homeBalanceCard"],"tier":"all","title":"Período activo y Balance Mensual","desc":"Muestra tu panorama financiero del mes seleccionado. Desde el selector superior puedes cambiar de mes o año para revisar períodos anteriores o futuros.","tip":"Míralo antes de hacer una compra importante para confirmar tu margen real del mes."},{"sels":["#homeBalanceModeSwitch","#homeSaldoCluster"],"tier":"all","title":"Saldo Disponible: Presupuesto vs. Flujo","desc":"Alterna entre ver cuánto te queda según tu plan mensual (Presupuesto) o según la plata real que entró menos lo que salió (Flujo).","tip":"Usa Presupuesto para controlar tu límite diario y Flujo para saber cuánta plata líquida te sobró."},{"sels":["#homeBalanceKpiRow","#homeFlujoKpiRow","#homeKpiGfBtn"],"tier":"all","title":"Tarjetas interactivas de resumen (KPIs)","desc":"Agrupan tus bloques clave (Gastos Fijos, Alimentación, Ingresos, Personales — o Ingresos, Egresos y Ahorros en modo Flujo). Toca cualquiera para desplegar el detalle exacto de movimientos sin salir de Inicio.","tip":"En Personales puedes alternar entre lo Adeudado y lo Gastado con un toque."},{"sels":["#homeBalanceMobileRegBtn"],"tier":"all","title":"Botones rápidos: Autoregistro y + Registrar","desc":"'+ Registrar' abre la carga manual en segundos; 'Autoregistro' te permite subir capturas, PDF o Excel del banco para importar varios movimientos de una vez.","tip":"Anota tus compras apenas las haces para no olvidar gastos hormiga."},{"sels":["#homeLastMovSection","#homeLastMovRow"],"tier":"all","title":"Último Movimiento registrado","desc":"Muestra tu registro más reciente con comercio, categoría y monto para confirmar que quedó guardado. Desde 'Ir a todos' saltas directo al Historial completo.","tip":"Úsalo como confirmación rápida justo después de guardar un gasto o ingreso."},{"sels":["#homeFirstStepsCard"],"tier":"all","title":"Lista de Primeros Pasos","desc":"Checklist guiada que se marca automáticamente a medida que defines tu sueldo, tarjetas y primer movimiento, y luego desaparece sola.","tip":"Completa estos pasos en orden si es tu primera vez configurando la app."},{"sels":["#homeQuickAccessSection","#homeQuickAccessGrid"],"tier":"all","title":"Accesos Rápidos","desc":"Botones directos hacia tus módulos más usados para moverte en un toque. Con 'Todas las secciones' puedes abrir el menú completo.","tip":"Puedes elegir qué pestañas aparecen y en qué orden desde Configuración → Parrilla."},{"sels":["#homePcCashflowStrip"],"tier":"all","title":"Franja de Flujo del Mes (Vista PC)","desc":"Resume en cuatro indicadores ejecutivos tus ingresos, egresos, ahorro y saldo neto del mes. Haz clic en cualquiera para abrir su desglose inmediato abajo.","tip":"Ideal en computador para auditar el mes de un vistazo sin cambiar de pestaña."},{"sels":["#homePcCardsWrap","#homePcCardsList"],"tier":"all","title":"TC & Cuentas — Ciclo Activo","desc":"Muestra cuánto llevas gastado en el ciclo de facturación vigente de cada tarjeta de crédito y el estado de tus cuentas. 'Ver cuentas' abre el detalle completo.","tip":"Revísalo antes de la fecha de cierre de tu tarjeta para evitar sorpresas en el próximo estado de cuenta."},{"sels":["#homePcRecentWrap","#homePcRecentMovs"],"tier":"all","title":"Últimos Movimientos","desc":"Lista los movimientos más recientes registrados en el mes con fecha, categoría y monto. Con 'Ver historial' accedes a filtros y edición masiva.","tip":"Sirve para detectar al instante cargos duplicados o mal categorizados."},{"sels":["#homePcRecurringWrap","#homePcTopCats"],"tier":"all","title":"Próximos Pagos del Mes","desc":"Destaca las cuentas fijas próximas a vencer para que no se te pase ninguna fecha de pago. Con 'Ver pagos' abres la lista completa de recurrentes.","tip":"Mantén tus suscripciones y servicios aquí para prever tu flujo antes de fin de mes."},{"sels":["#homePcPersonalCardWrap","#homePcPersonalStatus"],"tier":"all","title":"Ritmo de Gasto y Proyección","desc":"Compara tu ritmo actual de gasto con los días que quedan del mes y proyecta cómo cerrarás si mantienes la misma velocidad.","tip":"Si la proyección supera tu presupuesto, toca 'Ver análisis' para identificar qué categoría se disparó."},{"sels":["#homeSavingsSection"],"tier":"all","title":"Mis Ahorros","desc":"Muestra tu Fondo Total Acumulado, cuánto llevas ahorrado este mes y la barra de avance hacia tu meta. Con 'Ver bolsillos' administras cada fondo.","tip":"Aporta a tus ahorros apenas recibas tu sueldo para asegurar tu meta mensual."},{"sels":["#homeLiquiditySection","#homeLiquidityGrid"],"tier":"all","title":"Saldos Reales por Cuenta","desc":"Muestra la plata real que tienes hoy en tus cuentas de débito y efectivo para contrastarla con tus registros. 'Cuadrar saldos' abre el ajuste rápido.","tip":"Cuadra tus cuentas una vez a la semana para mantener tu liquidez 100% real."},{"sels":["#homeLoansSection","#homeLoansList"],"tier":"all","title":"Créditos y Préstamos","desc":"Resume tus créditos activos con cuota mensual, cuotas restantes y avance pagado. Toca 'Ver créditos' para registrar abonos o nuevos préstamos.","tip":"Controlar el porcentaje pagado aquí te ayuda a planificar prepagos o cierre de deudas."},{"sels":["#homeSharedSection","#homeSharedCard"],"tier":"all","title":"Gastos Comunes en Pareja","desc":"Muestra el total gastado en conjunto este mes y cuánto le corresponde aportar a cada integrante según la regla definida. 'Ver reparto' abre la liquidación.","tip":"Revisa este bloque al cierre del mes para saldar diferencias en un solo traspaso."},{"sels":["#homeRecurringSection","#homeRecurringCard"],"tier":"all","title":"Pagos Recurrentes del Mes","desc":"Muestra cuántas cuentas fijas del mes ya están pagadas y cuántas siguen pendientes, con acceso directo en 'Administrar' para marcarlas pagadas.","tip":"Al marcar una cuenta como pagada desde Pagos Recurrentes, el gasto se registra solo en tu Historial."}]},"tab-registro":{"title":"Registrar — Anota un movimiento","category":"Esenciales","tier":"all","summary":"Formulario guiado para anotar compras, ingresos, ahorros o pagos de tarjetas. Los campos se adaptan al tipo elegido.","quickTip":"Al pagar tu tarjeta de crédito usa siempre el tipo 'Pago' (impacto $0) para no duplicar gastos.","terms":["pago-impacto-cero","cuotas-tc","gastos-comunes"],"steps":[{"sels":[".tipo-mov-btn[data-tipo=\"Gasto\"]","#fTipoMov"],"tier":"all","title":"1. Tipo de movimiento","desc":"Elige Gasto (compra), Pago (pagar tarjeta o crédito sin duplicar gasto), Ahorro (apartar a una meta) o Ingreso (sueldo/devolución).","tip":"Elegir primero el tipo oculta los campos innecesarios."},{"sels":["#regFechaMontoRow","#fMonto"],"tier":"all","title":"2. Fecha y Monto en CLP","desc":"Ingresa la fecha real de la compra y el monto en pesos chilenos. La app formatea los miles automáticamente.","tip":"La fecha exacta es clave si pagas con crédito, porque define en qué ciclo de facturación cae."},{"sels":["#fComercioWrap","#fDetalle"],"tier":"all","title":"3. Comercio y Detalle opcional","desc":"Escribe el nombre corto del comercio (recuerda comercios previos) y agrega un detalle breve solo si necesitas contexto.","tip":"Usar siempre el mismo nombre de comercio mejora tus gráficos de Análisis."},{"sels":["#fMedioPago","#fTarjeta"],"tier":"all","title":"4. Medio de pago, Tarjeta y Cuotas","desc":"Selecciona Débito, Crédito, Efectivo o Transferencia y la tarjeta usada. En Crédito puedes elegir número de cuotas y la app proyecta cada mes.","tip":"Si prestaste tu tarjeta o fue compra del hogar, selecciona el integrante o 'Compartido' en Cargo a."},{"sels":["#fCategoria","#manualForm button[type=\"submit\"]"],"tier":"all","title":"5. Categoría y Guardar","desc":"Asigna la categoría para descontar del presupuesto correcto y toca Guardar para actualizar al instante todos tus saldos.","tip":"Puedes crear tus propias categorías en Configuración."},{"sels":["#subsec-reg-quick"],"tier":"all","title":"Botones Rápidos Frecuentes","desc":"Atajos personalizables para tus compras repetitivas (café, bencina, almuerzo). Un toque rellena automáticamente detalle, categoría y monto sugerido.","tip":"Crea o edita tus propios botones frecuentes desde Configuración → Botones Rápidos."},{"sels":["#subsec-reg-recent"],"tier":"all","title":"Últimos 6 Movimientos Registrados","desc":"Muestra los últimos registros que acabas de ingresar para verificar montos al instante o editar/eliminar si te equivocaste en algún dato.","tip":"Úsalo para confirmar que no ingresaste dos veces la misma boleta."}]},"tab-importar":{"title":"Autoregistro — Sube cartolas y boletas","category":"Esenciales","tier":"all","summary":"Importa movimientos desde capturas, PDF, Excel o CSV de tu banco sin ingresar claves bancarias y revisando todo antes de guardar.","quickTip":"La app detecta duplicados automáticamente para que nunca registres una compra dos veces.","terms":["autoregistro-duplicados","ciclo-facturacion"],"steps":[{"sels":["#impAiToggle"],"tier":"all","title":"1. Lectura con IA vs. Lectura local","desc":"Activa la lectura con IA (requiere sesión en la Nube) para limpiar nombres de comercios, detectar cuotas y sugerir categorías automáticamente.","tip":"Si estás sin internet, la lectura local igual procesa archivos Excel y CSV."},{"sels":["#impTarjetaSelect"],"tier":"all","title":"2. Selecciona la tarjeta o cuenta","desc":"Indica antes de subir el archivo a qué tarjeta o cuenta pertenece la cartola o captura.","tip":"Así cada movimiento importado queda asignado al medio de pago y ciclo correcto."},{"sels":["#subsec-imp-upload","#impFileInput"],"tier":"all","title":"3. Sube tu archivo o captura","desc":"Carga un PDF de estado de cuenta, planilla Excel/CSV del banco o una foto/pantallazo de tus movimientos.","tip":"Nunca te pedirá contraseñas bancarias: solo procesa el archivo que tú eliges."},{"sels":["#subsec-imp-ocr","#ocrPasteTextarea"],"tier":"all","title":"4. Pegar texto o agregar fila manual","desc":"Si prefieres copiar líneas de texto desde la web de tu banco, pégalas aquí para convertirlas en movimientos revisables.","tip":"Útil para bancos que no permiten descargar CSV."},{"sels":["#subsec-imp-review","#reviewTableContainer"],"tier":"all","title":"5. Revisión 1 a 1 y aprobación","desc":"Revisa cada movimiento detectado, ajusta categoría o comercio si hace falta, omite los marcados como 'Duplicado' y aprueba el resto.","tip":"Nada se guarda en tu Historial hasta que tú confirmes."}]},"tab-distribuidor":{"title":"Presupuesto — Organiza tu plata del mes","category":"Esenciales","tier":"all","summary":"Asigna un destino a cada peso de tu sueldo (fijos, comida, ahorro, gustos) antes de gastarlo y controla tu avance real.","quickTip":"Si recién partes, prueba repartir aprox. 50% necesidades fijas, 30% variables y 20% ahorro/deudas.","terms":["distribuidor-sueldo","gastos-fijos-variables","flujo-vs-presupuesto"],"steps":[{"sels":["#subsec-dist-top","#savSalaryInput"],"tier":"all","title":"1. Ingresos y Sueldo del Mes","desc":"Ingresa cuánto dinero líquido entra este mes. Esa cifra es el 100% disponible que vas a repartir entre tus categorías.","tip":"Usa 'Copiar a todos los meses' si recibes un sueldo fijo estable."},{"sels":["#distFamilySalariesWrap"],"tier":"advanced","requiredContext":"family","title":"2. Sueldos familiares","desc":"En perfil Familiar, registra el ingreso de cada integrante para calcular aportes proporcionales al hogar.","tip":"Se sincroniza directo con la pestaña Gastos Comunes."},{"sels":["#distMonthBudgetModeBadge","#btnSetGlobalModeSalary"],"tier":"all","title":"3. Modo de presupuesto (Fijo vs. Por sueldo)","desc":"Elige si prefieres fijar montos manuales en pesos por categoría o calcularlos automáticamente como porcentaje de tu sueldo.","tip":"El modo porcentual se ajusta solo cuando cambia tu ingreso."},{"sels":["#subsec-dist-planner","#btnToggleSalaryPlannerAccordion"],"tier":"all","title":"4. Planificador y distribución por rubros","desc":"Asigna cuánto destinarás a cada categoría y revisa cuánto llevas ejecutado frente a tu tope mensual.","tip":"Si te pasas en una categoría variable, reduce otra para mantener tu balance en positivo."},{"sels":["#btnRecalcPastBudgetMonths","#btnResetDefaultSalaryDist"],"tier":"advanced","title":"5. Recalcular o restablecer plantilla","desc":"Te permite actualizar meses previos tras cambiar reglas o volver a la distribución base recomendada.","tip":"Úsalo solo cuando rediseñes tu estructura de presupuesto."},{"sels":["#subsec-dist-table"],"tier":"all","title":"Tabla de distribución mensual","desc":"Detalla cuánto presupuesto recibe cada rubro y el porcentaje que representa de tu sueldo para equilibrar el mes.","tip":"Procura que la suma total no supere el 100% de tus ingresos disponibles."},{"sels":["#subsec-cfg-cats","#catConfigForm"],"tier":"all","title":"Categorías de Gasto y Presupuesto","desc":"Crea, edita o reorganiza tus categorías de gasto y asígnalas a la bolsa correspondiente (Gastos Fijos, Variables, Alimentación u Otros).","tip":"Mantén categorías claras y acotadas para que tus reportes de Análisis sean fáciles de leer."},{"sels":["#subsec-dist-personal"],"tier":"all","title":"Distribución de Gasto Personal por Persona","desc":"Asigna un límite o cuota de gasto personal para cada integrante registrado en tu hogar.","tip":"Muy útil para mantener ordenados los montos individuales sin mezclarlos con el presupuesto común."}]},"tab-recurrentes":{"title":"Pagos Recurrentes — Cuentas fijas del mes","category":"Esenciales","tier":"all","summary":"Reúne tus cuentas mensuales obligatorias (arriendo, luz, agua, internet, suscripciones) para pagarlas a tiempo con un toque.","quickTip":"Al marcar una cuenta como pagada aquí, se registra automáticamente en tu Historial sin volver a llenar el formulario.","terms":["pagos-recurrentes","gastos-fijos-variables","uf-chile"],"steps":[{"sels":["#recActiveMonthBadge","#recKpiTotal"],"tier":"all","title":"1. Resumen de cuentas del mes","desc":"Muestra cuánto suman todas tus cuentas fijas del mes, cuánto ya pagaste y cuánto te falta por pagar.","tip":"Revísalo al inicio del mes para apartar ese dinero antes de gastar en variables."},{"sels":["#recKpiPending","#recKpiPaid"],"tier":"all","title":"2. Pendientes vs. Pagadas","desc":"Separa de inmediato cuántas cuentas aún vencen este mes y cuántas ya quedaron liquidadas.","tip":"Cuando Pendientes llega a $0, sabes que todos tus compromisos fijos están cubiertos."},{"sels":["#addRecurringForm","#recNombre"],"tier":"all","title":"3. Agregar nueva cuenta fija","desc":"Registra nombre, monto estimado, día de vencimiento, categoría y medio de pago habitual para que aparezca cada mes.","tip":"En cuentas variables como luz o agua pon un promedio y ajusta el valor exacto al pagarla."},{"sels":["#recCardsContainer","#recListBadge"],"tier":"all","title":"4. Lista y pago en un toque","desc":"Muestra cada cuenta ordenada por estado. Toca pagar para confirmar el monto real y crear el gasto automáticamente.","tip":"Audita tus suscripciones aquí cada 3 meses para cortar cobros innecesarios."}]},"tab-tarjetas":{"title":"TC & Cuentas — Ciclos y saldos reales","category":"Avanzados","tier":"advanced","summary":"Controla tus tarjetas de crédito por ciclo de facturación y cuadra el saldo real de tus cuentas bancarias y de débito.","quickTip":"Mantén exacto el día de cierre de cada tarjeta para saber cuánto pagarás este mes y cuánto pasa al siguiente.","terms":["ciclo-facturacion","cierre-vs-vencimiento","facturado-por-facturar","saldo-real-cuadre"],"steps":[{"sels":["#subsec-tc-controls","#ccFilterPills"],"tier":"advanced","title":"1. Filtros de tarjeta y ciclo anterior","desc":"Filtra por una tarjeta específica, alterna para revisar el ciclo anterior cerrado o agrega una nueva tarjeta.","tip":"Usa 'Ciclo anterior' cuando quieras verificar el estado de cuenta que estás por pagar."},{"sels":["#subsec-tc-windows","#ccWindowsGrid"],"tier":"advanced","title":"2. Ventanas de Facturación (Ciclos)","desc":"Separa automáticamente cuánto llevas Facturado (pago actual), Por Facturar (ciclo siguiente) y tus cuotas futuras proyectadas.","tip":"Nunca confundas el monto Facturado con el saldo total por facturar."},{"sels":["#cyclesTableBody"],"tier":"advanced","title":"3. Detalle de compras del ciclo","desc":"Lista cada compra y cuota incluida en el período seleccionado para contrastarla línea por línea con tu banco.","tip":"Si falta una compra, súbela rápido desde Autoregistro."},{"sels":["#tarjetasLiquidityCard","#tarjetasLiquidityRows"],"tier":"advanced","title":"4. Saldos Reales por Cuenta (Cuadre)","desc":"Ingresa el saldo exacto que muestra hoy tu banco o cuenta vista; la app descontará solo los movimientos registrados después de ese cuadre.","tip":"Cuadra tus cuentas una vez por semana en 15 segundos."}]},"tab-presupuesto":{"title":"Resumen — Matriz anual y Flujo de Caja","category":"Avanzados","tier":"advanced","summary":"Vista panorámica de todo el año mes a mes para comparar tus categorías y analizar tu Flujo de Caja real.","quickTip":"Úsalo para detectar meses estacionales caros (marzo, septiembre, diciembre) y prepararte con anticipación.","terms":["flujo-vs-presupuesto","balance-mensual"],"steps":[{"sels":["#budgetYearPills","#subsec-pres-matrix"],"tier":"advanced","title":"1. Selector de año y Matriz anual","desc":"Tabla enero–diciembre que muestra tu gasto en cada categoría mes a mes y el promedio anual para detectar alzas inusuales.","tip":"Desliza horizontalmente en móvil para recorrer todos los meses."},{"sels":["#subsec-pres-cats","#categoryBarsContainer"],"tier":"advanced","title":"2. Barras por categoría (Individual vs. Agrupada)","desc":"Compara visualmente cuánto pesa cada categoría en el mes elegido y alterna entre vista detallada o agrupada.","tip":"Las 3 barras más largas suelen concentrar el 60–70% de tu gasto."},{"sels":["#subsec-pres-cashflow","#cashFlowActiveMonthCards"],"tier":"advanced","title":"3. Flujo de Caja mensual y acumulado","desc":"Contrasta entradas reales contra salidas reales cada mes, mostrando si cerraste en superávit (sobró plata) o déficit.","tip":"Dos o tres meses seguidos en déficit indican que debes recortar variables o frenar cuotas."}]},"tab-analisis":{"title":"Análisis — Gráficos y tendencias","category":"Avanzados","tier":"advanced","summary":"Indicadores de salud financiera, gráficos de distribución y hallazgos automáticos para detectar fugas y gastos hormiga.","quickTip":"Vigila tu indicador de Dependencia de Crédito/Cuotas para mantener margen ante imprevistos.","terms":["gasto-hormiga","cuotas-tc","balance-mensual"],"steps":[{"sels":["#subsec-ana-controls","#anaMonthSelect"],"tier":"advanced","title":"1. Período y filtro de gastos personales","desc":"Elige el año y mes a analizar y decide si incluir o excluir gastos personales de terceros en tus métricas.","tip":"Excluir compras hechas por terceros evita distorsionar tu gasto real."},{"sels":["#anaHealthScoreBadge","#anaHealthBreakdown"],"tier":"advanced","title":"2. Puntaje de Salud Financiera","desc":"Evalúa tu tasa de ahorro, nivel de cuotas y equilibrio mensual en una escala clara con desglose de factores.","tip":"Apunta a mejorar tu puntaje gradualmente cada trimestre en vez de buscar perfección el primer mes."},{"sels":["#subsec-ana-kpis"],"tier":"advanced","title":"3. Indicadores clave y crédito","desc":"Muestra cuánto de tu gasto depende de tarjeta de crédito y cuotas, además de tus promedios diarios.","tip":"Mantener las cuotas bajo control te da libertad mes a mes."},{"sels":["#subsec-ana-charts","#anaChartsContainer"],"tier":"advanced","title":"4. Gráficos de distribución y evolución","desc":"Visualiza qué categorías se llevan la mayor parte de tu dinero y cómo cambia tu gasto a lo largo de los meses.","tip":"Úsalo junto con Historial para revisar los comercios que más suman."},{"sels":["#subsec-ana-insights","#anaInsightsLeft"],"tier":"advanced","title":"5. Hallazgos y alertas automáticas","desc":"Destaca comercios repetitivos, gastos hormiga y variaciones fuertes respecto al mes anterior.","tip":"Recortar 1 o 2 fugas frecuentes suele liberar más dinero que hacer sacrificios extremos."},{"sels":["#subsec-ana-personal"],"tier":"advanced","requiredContext":"family","title":"6. Análisis por integrante","desc":"En perfil Familiar, desglosa el peso de cada integrante para revisar el equilibrio del hogar con datos objetivos.","tip":"Toca el encabezado para expandir o contraer el desglose."}]},"tab-ahorros":{"title":"Ahorros — Metas y fondo acumulado","category":"Avanzados","tier":"advanced","requiredModule":"savings","summary":"Organiza tu ahorro en bolsillos separados (Fondo de Emergencia, vacaciones, metas) y sigue tu porcentaje de avance.","quickTip":"Registra tu aporte de ahorro apenas recibas el sueldo, antes de empezar a gastar.","terms":["fondo-emergencia-bolsillos","distribuidor-sueldo"],"steps":[{"sels":["#subsec-sav-kpis","#savKpiTotalAcumulado"],"tier":"advanced","title":"1. Resumen total acumulado","desc":"Muestra tu ahorro total sumando todos los bolsillos, lo aportado este mes, el acumulado del año y el avance global de metas.","tip":"Puedes cambiar el mes arriba para revisar tu ritmo histórico de ahorro."},{"sels":["#savingsOwnerFilterBar","#savingsOwnerPills"],"tier":"advanced","requiredContext":"family","title":"2. Filtro por dueño (Personal vs. Compartido)","desc":"Separa tus ahorros personales de los fondos compartidos del hogar.","tip":"Mantiene claras las metas conjuntas sin mezclarlas con ahorros individuales."},{"sels":["#subsec-sav-central"],"tier":"advanced","title":"3. Bolsillos y barras de meta","desc":"Cada bolsillo muestra cuánto llevas juntado y cuánto falta para cumplir tu objetivo al registrar movimientos tipo 'Ahorro'.","tip":"Prioriza completar primero un Fondo de Emergencia antes de metas de ocio."},{"sels":["#addSavingsCategoryForm","#newSavCatNameInput"],"tier":"advanced","title":"4. Crear nueva meta o bolsillo","desc":"Agrega un nuevo objetivo con nombre, dueño y monto meta para empezar a asignarle aportes mensuales.","tip":"Ponerle nombre y monto concreto a cada ahorro hace mucho más fácil cumplirlo."},{"sels":["#subsec-sav-yearly"],"tier":"all","title":"Evolución Anual de Ahorros","desc":"Muestra mes a mes cuánto has aportado y retirado durante el año para evaluar tu constancia de ahorro.","tip":"Identifica los meses donde ahorraste más para replicar ese hábito."},{"sels":["#subsec-sav-history"],"tier":"all","title":"Movimientos de Ahorro Registrados","desc":"Historial filtrado exclusivamente con tus aportes y retiros de bolsillos de ahorro, con opción de editar o revisar cada movimiento.","tip":"Si usas parte de un fondo para su objetivo, regístralo como 'Retiro / Uso de Ahorro' para mantener el saldo exacto."}]},"tab-comunes":{"title":"Gastos Comunes — División en pareja","category":"Avanzados","tier":"advanced","requiredContext":"family","requiredModule":"sharedExpenses","summary":"Calcula cuánto le toca aportar a cada integrante en los gastos compartidos del hogar (50/50 o proporcional al sueldo).","quickTip":"Cuando hay diferencia de sueldos en el hogar, el modo proporcional al ingreso suele ser más equitativo.","terms":["gastos-comunes","gastos-personales-deudas"],"steps":[{"sels":["#sharedContributorsGrid","#sharedSplitSummaryPill"],"tier":"advanced","requiredContext":"family","title":"1. Integrantes y regla de división","desc":"Define los sueldos de referencia y si los gastos compartidos se dividen en partes iguales o proporcionales al ingreso.","tip":"Puedes enviar estos sueldos directo al Presupuesto con un solo toque."},{"sels":["#sharedTotalMes","#sharedCountMes"],"tier":"advanced","requiredContext":"family","title":"2. Total compartido del mes","desc":"Suma automáticamente todos los movimientos registrados con 'Cargo a: Compartido' durante el período activo.","tip":"Si falta un gasto común, edita su campo 'Cargo a' en Historial."},{"sels":["#sharedSettlementBox","#sharedSettlementText"],"tier":"advanced","requiredContext":"family","title":"3. Liquidación entre integrantes","desc":"Indica de forma exacta quién pagó de más, quién debe transferir y el monto exacto para quedar a mano.","tip":"Cierren cuentas una vez al mes revisando este recuadro."},{"sels":["#sharedPerPersonCards","#sharedCategoriesGrid"],"tier":"advanced","requiredContext":"family","title":"4. Desglose por persona y categoría","desc":"Muestra cuánto aportó cada persona y en qué categorías del hogar se concentró el gasto compartido.","tip":"Útil para conversar ajustes del presupuesto familiar con datos claros."}]},"tab-creditos":{"title":"Créditos y Préstamos","category":"Avanzados","tier":"advanced","requiredModule":"loans","summary":"Controla tus créditos de consumo, automotrices, hipotecarios o préstamos personales: cuotas pagadas, restantes y saldo.","quickTip":"Registra cada pago de cuota desde aquí para ver bajar tu saldo pendiente en tiempo real.","terms":["credito-prestamo","uf-chile","pago-impacto-cero"],"steps":[{"sels":["#loansKpiRemaining","#loansKpiMonthly"],"tier":"advanced","title":"1. Saldo pendiente y carga mensual","desc":"Resume cuánto debes en total entre todos tus créditos activos y cuánto suman sus cuotas mensuales.","tip":"Compara tu carga mensual de créditos contra tu sueldo para medir tu holgura."},{"sels":["#loansKpiProgressPct","#btnLoansFilterActive"],"tier":"advanced","title":"2. Avance global y filtros","desc":"Muestra el porcentaje total ya pagado y te deja filtrar entre créditos Activos, Pagados o Todos.","tip":"Mantener visibles los pagados sirve como historial de deudas cerradas."},{"sels":["#addLoanForm","#loanNombre"],"tier":"advanced","title":"3. Registrar un crédito o préstamo","desc":"Ingresa nombre, entidad, tipo, valor cuota, total de cuotas y cuotas ya pagadas para incorporarlo al seguimiento.","tip":"Si el crédito está en UF, actualiza la cuota en CLP cuando varíe de forma relevante."}]},"tab-deudas":{"title":"Gastos Personales — Control por integrante","category":"Avanzados","tier":"advanced","requiredModule":"personal","summary":"Separa cuánto gastó cada integrante y muestra tarjetas de Gastado vs. Devuelto cuando compras por otros o prestas tu tarjeta.","quickTip":"Cuando alguien te transfiera de vuelta, regístralo como Ingreso (Reembolso) a su nombre para rebajar su saldo.","terms":["gastos-personales-deudas","gastos-comunes"],"steps":[{"sels":["#personalFilterPills","#btnGoToAddPerson"],"tier":"advanced","title":"1. Filtro por persona y alta de integrantes","desc":"Selecciona un integrante específico para aislar sus movimientos o agrega nuevos integrantes desde el botón superior.","tip":"Útil incluso si vives solo pero prestas tu tarjeta a familiares."},{"sels":["#subsec-deudas-cards","#personalDebtCards"],"tier":"advanced","title":"2. Tarjetas Gastado vs. Devuelto","desc":"Compara en una vista rápida cuánto se gastó por cada persona, cuánto ya devolvió y el saldo neto pendiente.","tip":"Toca una tarjeta para filtrar su tabla de detalle abajo."},{"sels":["#subsec-deudas-table","#personalDebtTableBody"],"tier":"advanced","title":"3. Detalle de movimientos por persona","desc":"Lista cada compra y devolución asignada a ese integrante en el período seleccionado.","tip":"Ideal para revisar en conjunto antes de la fecha de cierre de tu tarjeta."}]},"tab-historial":{"title":"Historial — Todos tus movimientos","category":"Esenciales","tier":"all","summary":"Registro completo de todos tus movimientos con buscador instantáneo, filtros avanzados, edición rápida y exportación.","quickTip":"Si te equivocaste en un dato, busca el movimiento aquí y edítalo: todos tus saldos y gráficos se recalculan solos.","terms":["autoregistro-duplicados","pago-impacto-cero"],"steps":[{"sels":["#histSearchInput","#subsec-hist-filters"],"tier":"all","title":"1. Buscador rápido por comercio","desc":"Escribe cualquier palabra (comercio o detalle) para filtrar al instante y ver cuánto suma ese resultado.","tip":"Úsalo para saber en segundos cuánto has gastado en un comercio específico este mes."},{"sels":["#btnToggleHistAdvancedFilters","#histAdvancedFiltersPanel"],"tier":"all","title":"2. Filtros avanzados","desc":"Combina año, mes, tipo de movimiento, categoría, tarjeta, cuotas o ciclo de facturación para auditorías precisas.","tip":"El botón 'Limpiar' devuelve la vista completa en un toque."},{"sels":["#btnExportHistXlsx","#btnExportHistCsv"],"tier":"all","title":"3. Exportar a Excel o CSV","desc":"Descarga los movimientos filtrados en planilla Excel o CSV para respaldo o análisis externo.","tip":"Respeta los filtros activos: si filtras solo un mes o tarjeta, exporta exactamente eso."},{"sels":["#subsec-hist-batch","#btnHistSelectAllVisible"],"tier":"all","title":"4. Acciones por lote y edición","desc":"Selecciona varios movimientos para eliminar o recategorizar en bloque, o toca cualquier fila para editarla individualmente.","tip":"Al borrar una compra en cuotas puedes limpiar toda la serie de una sola vez."},{"sels":["#subsec-hist-table","#historyTableScrollWrap"],"tier":"all","title":"Tabla completa de movimientos","desc":"Muestra todos los registros que coinciden con tus filtros activos. Toca cualquier fila para editar categoría, fecha, monto o tarjeta.","tip":"En celular puedes deslizar la tabla hacia los lados o usar el buscador rápido arriba."}]},"tab-config":{"title":"Configuración — Adapta la app a ti","category":"Esenciales","tier":"all","summary":"Personaliza tu perfil (Personal/Familiar, Básico/Avanzado), módulos activos, tarjetas, categorías, nube y organización de pantallas.","quickTip":"Desactivar un módulo nunca borra tus datos: solo simplifica la interfaz hasta que decidas reactivarlo.","terms":["ciclo-facturacion","gastos-comunes"],"steps":[{"sels":["#subsec-cfg-profile","#btnOpenOnboardingWizard"],"tier":"all","title":"1. Perfil de uso y Asistente inicial","desc":"Alterna entre Personal/Familiar o Básico/Avanzado y vuelve a abrir el asistente inicial cuando quieras.","tip":"Si ves demasiadas pestañas al empezar, usa Modo Básico."},{"sels":["#cfgModulesGrid","#cfgToggleFloatingHelp"],"tier":"all","title":"2. Módulos activos y Botón de ayuda","desc":"Enciende o apaga módulos individuales (Ahorros, Créditos, Gastos Comunes) y controla la visibilidad del botón flotante '? Ayuda'.","tip":"También puedes ocultar el botón flotante arrastrándolo hacia la '✕' y recuperarlo desde '?' arriba."},{"sels":["#subsec-cfg-supabase","#sbStatusPill"],"tier":"all","title":"3. Cuenta en la Nube (Supabase)","desc":"Inicia sesión para sincronizar tus movimientos entre celular y computador, y habilitar la lectura con IA en Autoregistro.","tip":"Tus datos siguen funcionando offline en el celular y se sincronizan al volver a tener señal."},{"sels":["#parrillaInlineSlot","#parrillaOrganizerRoot"],"tier":"advanced","title":"4. Parrilla (Ordenar pestañas y subsecciones)","desc":"Reordena u oculta pestañas del menú y subsecciones internas para dejar la app exactamente a tu medida.","tip":"Ideal para dejar arriba lo que miras todos los días."},{"sels":["#btnConfigSaveAll"],"tier":"all","title":"5. Tarjetas, categorías, temas y guardado","desc":"Desde los bloques inferiores gestionas tus tarjetas (con día de cierre), categorías, respaldos JSON y temas visuales.","tip":"Recuerda guardar cambios tras ajustar parámetros globales."},{"sels":["#subsec-cfg-sync"],"tier":"all","title":"Sincronización Multi-Dispositivo","desc":"Permite vincular un respaldo adicional vía Apps Script si utilizas hojas de cálculo externas.","tip":"Si ya usas Cuenta en la Nube (Supabase), no necesitas configurar este bloque."},{"sels":["#subsec-cfg-budget"],"tier":"all","title":"Ajustar Presupuesto Mensual","desc":"Define los montos base de tus bolsas principales y aplícalos a un mes puntual o a todo el año.","tip":"Actualiza estos topes cuando cambie tu sueldo o un gasto fijo importante."},{"sels":["#subsec-cfg-cards"],"tier":"all","title":"Tarjetas y Fechas de Facturación","desc":"Registra tus tarjetas de crédito y débito, elige la tarjeta por defecto e indica su día de cierre/facturación.","tip":"El día de cierre es clave para que la app calcule automáticamente el ciclo correcto de cada compra."},{"sels":["#subsec-cfg-people"],"tier":"all","title":"Personas en Gastos Personales","desc":"Agrega o edita integrantes para registrar gastos personales o llevar control de lo que te deben y devuelven.","tip":"Usa 'Con deuda' para terceros que te reembolsan y 'Solo registro' para titulares."},{"sels":["#subsec-cfg-quick"],"tier":"all","title":"Configurar Botones Rápidos","desc":"Crea accesos con comercio, categoría y monto sugerido que aparecerán en la pestaña Registrar.","tip":"Te ahorra escribir los mismos gastos repetitivos todas las semanas."},{"sels":["#subsec-cfg-tabs"],"tier":"all","title":"Personalizar Secciones y Orden del Menú","desc":"Renombra cualquier pestaña, cambia su orden en la barra de navegación u oculta las que no utilizas.","tip":"Deja al principio las 4 o 5 secciones que abres todos los días."},{"sels":["#subsec-cfg-subsecs"],"tier":"all","title":"Organizar y Ocultar Subsecciones Internas","desc":"Elige una pestaña y reordena u oculta sus tarjetas internas para simplificar cada pantalla.","tip":"Puedes volver a mostrar cualquier subsección oculta en cualquier momento."},{"sels":["#subsec-cfg-texts"],"tier":"all","title":"Editor de Textos de la Interfaz","desc":"Personaliza el título de la app y etiquetas clave para adaptarlas al vocabulario que prefieras.","tip":"Guarda los cambios al final para que se apliquen en todos tus dispositivos."}]}}}</script>
 
   <!-- Tour Guiado Interactivo por Sección (a demanda) -->
   <div id="sectionTourBackdrop" class="hidden"></div>
@@ -30608,9 +31381,10 @@
       <span id="sectionTourStepBadge" class="text-[11px] font-bold uppercase tracking-wider text-[#0A2558] bg-slate-100 px-2.5 py-0.5 rounded-full">Guía</span>
       <button type="button" id="btnTourSkip" class="text-xs font-semibold text-slate-500 hover:text-slate-800 px-1.5 py-0.5">Omitir</button>
     </div>
-    <div class="space-y-1">
+    <div class="space-y-1.5">
       <h3 id="sectionTourTitle" class="text-sm font-extrabold text-slate-900"></h3>
       <p id="sectionTourDesc" class="text-xs text-slate-600 leading-relaxed"></p>
+      <div id="sectionTourTip" class="hidden help-tip-box"></div>
     </div>
     <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-100">
       <button type="button" id="btnTourPrev" class="px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition">Anterior</button>
